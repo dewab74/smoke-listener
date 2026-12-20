@@ -32,35 +32,121 @@ least 4 minutes the CO pause may grow to a minute.
 It will not hear low-tone (520 Hz) alarms. Audio is analysed on the board; none
 is recorded or sent. "Microphone" turns to a problem if the microphone goes dead.
 
-## Wiring
+## Build one
 
-| INMP441 | ESP32-S3 |
+| Front | Back | Board in the back plate |
+| --- | --- | --- |
+| ![Front of the case](case/renders/front.png) | ![Back](case/renders/back.png) | ![Board in the plate](case/renders/plate.png) |
+
+The USB ports sit right at the back, so the cable hangs flat against the wall.
+
+These are renders. The case has not been printed and the parts have not been
+assembled yet, so expect to adjust something.
+
+### Parts
+
+- ESP32-S3 N16R8 board with 44 pins and two USB-C ports, pins pointing down
+- INMP441 microphone, the round 14 mm board
+- Six female-to-female Dupont wires, 20 cm (10 cm is too short for the L/R wire)
+- Two M3 x 10 countersunk screws
+- One wall screw with a head up to 7.5 mm wide
+- USB-C cable and a phone charger
+- Soldering iron and hot glue
+
+### 1. Print the case
+
+Print `case/stl/fit-test.stl` first. It takes 15 minutes and checks the two sizes
+that matter. Then print `shell.stl` and `plate.stl`. Settings, times and how to
+change the sizes are in [case/README.md](case/README.md).
+
+### 2. Solder the microphone
+
+![Pins on the same side as the metal can, solder on the blank side](docs/solder.svg)
+
+The microphone hears through a tiny hole in the blank side of its board.
+
+1. Cover the hole with tape.
+2. Push the pins in from the **metal can's side** and solder them on the blank
+   side, a couple of seconds each.
+3. Take the tape off and check that the hole is clear.
+
+### 3. Wire it on a desk
+
+Do this with USB unplugged.
+
+![Wiring on a desk](docs/wiring-desk.svg)
+
+| INMP441 | ESP32-S3 | Wire in the diagrams |
+| --- | --- | --- |
+| VDD | 3V3, **never 5V** | red |
+| GND | GND | black |
+| L/R | another GND | brown |
+| SCK | GPIO4 | yellow |
+| WS | GPIO5 | blue |
+| SD | GPIO6 | green |
+
+Pin positions follow Espressif's DevKitC-1. Copies can differ, so go by the
+labels printed on both boards. Your wire colours will differ too.
+
+### 4. Install the software
+
+Needs [uv](https://docs.astral.sh/uv/). Create `secrets.yaml` beside the config.
+Git ignores it; never commit it. It needs these four entries:
+
+| Entry | Value |
 | --- | --- |
-| VDD | 3V3 (not 5V) |
-| GND | GND |
-| L/R | GND |
-| SCK | GPIO4 |
-| WS | GPIO5 |
-| SD | GPIO6 |
+| `wifi_ssid` | Your 2.4 GHz Wi-Fi name |
+| `wifi_password` | Its password |
+| `smoke_listener_api_key` | Output of `openssl rand -base64 32` |
+| `smoke_listener_ota_password` | Any long password you make up |
 
-The microphone hears through the tiny hole on the blank side of its board, so fit
-its pins on the same side as the metal can.
-
-## Case
-
-![The printed case](case/renders/front.png)
-
-Print files, pictures and assembly steps are in [case/](case/README.md).
-
-## Build
-
-Needs `secrets.yaml` beside the config (never commit it): `wifi_ssid`,
-`wifi_password`, `smoke_listener_api_key`, `smoke_listener_ota_password`.
+Plug the board into the computer and run:
 
 ```bash
-uv run --with numpy --with scipy tests/test_detector.py  # simulated alarms
-uvx esphome run smoke-listener-hallway.yaml              # compile and install
+uvx esphome run smoke-listener-hallway.yaml
 ```
+
+Pick the USB port when it asks. If it can't connect, hold BOOT, tap RST, let go
+of BOOT and try again, or use the other USB port. Later updates go over Wi-Fi.
+
+### 5. Add it to Home Assistant
+
+It should appear under Settings > Devices & services as a discovered ESPHome
+device. Add it and enter the API key if asked.
+
+Then press an alarm's test button nearby. "Last beep pitch" should change and
+"Microphone" should show no problem. Fix any trouble now, while it is still open.
+
+### 6. Put it in the case
+
+![The parts pulled apart](case/renders/exploded.png)
+
+Unplug USB and take the wires off the board. The board now lies with its **pins
+toward you**, so left and right swap:
+
+![Wiring with the pins facing you](docs/wiring-case.svg)
+
+1. Lay the shell face down. Press the microphone into the round cup with its
+   blank side toward the front. Hold it with a dab of hot glue on the edge, away
+   from the middle.
+2. Lay the board in the back plate with its pins toward you and its USB ports at
+   the end with the two small tongues.
+3. Plug in the six wires and check each one against the diagram.
+4. Fold the plate over onto the shell, with the spare wire in the open space in
+   front of the board.
+5. Drop the plate in flat, then slide it 1.5 mm toward the USB end so the tongues
+   lock. Nothing should need force.
+6. Fit the two screws.
+
+Closed, cut down the middle. The front is at the top and the wall at the bottom:
+
+![Cut down the middle](case/renders/cutaway.png)
+
+### 7. Hang it
+
+Leave the wall screw standing out about 3 mm. Hang the case with the microphone
+at the top and the USB cable coming out of the bottom, and don't cover the hole.
+Then work through [Before relying on it](#before-relying-on-it).
 
 ## Development setup
 
@@ -70,7 +156,14 @@ After cloning, install the hooks (they are not cloned with the repo):
 pre-commit install
 ```
 
-They lint, scan for secrets and run the simulated alarm tests before a commit.
+They lint, scan for secrets and run the simulated alarm tests before a commit. To
+run the tests alone:
+
+```bash
+uv run --with numpy --with scipy tests/test_detector.py
+```
+
+After changing the wiring, run `python3 docs/wiring.py` to redraw the diagrams.
 
 ## Before relying on it
 
@@ -78,5 +171,6 @@ They lint, scan for secrets and run the simulated alarm tests before a commit.
    should turn on "Smoke alarm sounding" and then "CO alarm sounding". An
    X-Sense XS01-WR needs the button held, since one press gives only 3 beeps.
 2. Check "Last beep pitch" is between 2,200 and 3,900 Hz (it jumps around on sweeping horns).
-3. Unplug the microphone's SD wire and confirm "Microphone" shows a problem.
+3. Before closing the case, unplug the microphone's SD wire and confirm "Microphone"
+   shows a problem.
 4. Run the microwave, dryer and TV for a few days and confirm no false alarms.

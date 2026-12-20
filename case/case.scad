@@ -21,18 +21,22 @@ usb_pitch = 12.3;   // distance between the two USB ports
 wall = 2.4;
 fit = 0.25;         // gap between printed parts
 wire_room = 25.5;   // header strip 2.5 + Dupont plug 14 + 9 for the wire to bend
-stop_gap = 0.6;     // lets the plate swing shut past the end of the board
+usb_gap = 1.0;      // lifts the board so a thick USB plug clears the wall
+slide = 1.5;        // how far the plate slides to lock
 antenna_hole = 0;   // set to 6.5 to fit the external antenna
 
 $fn = $preview ? 32 : 72;
 eps = 0.01;
 
-half_w = pcb_w / 2 + 1.6;
+// The board lies on the back plate, parts side toward the wall, pins forward.
+half_w = pcb_w / 2 + 2.4;
 pcb_y = 0.4;
-pcb_z = wall + wire_room;
-pcb_top = pcb_z + pcb_t;
-front_z = pcb_top + parts_h + 2.6;  // inside of the front face
+pcb_z = wall + usb_gap + parts_h;   // the side of the board with the parts
+pin_z = pcb_z + pcb_t;              // the side with the pins
+front_z = pin_z + wire_room;        // inside of the front face
 height = front_z + wall;
+usb_z = pcb_z - 1.65;
+usb_w = usb_pitch + plug_w + 0.4;
 cup_r = (mic_d + 0.5) / 2;
 cup_wall = 1.6;
 mic_stand = 1.5;    // room for solder joints between microphone board and front
@@ -40,7 +44,6 @@ mic_y = pcb_y + pcb_l + antenna + 0.9 + cup_r + cup_wall;
 length = mic_y + cup_r + cup_wall + 1.0;
 screw_x = half_w - 4.0;
 screw_y = length - 4.0;
-usb_z = pcb_top + 1.65;
 
 module rounded(w, l, h, r) {
   linear_extrude(h) offset(r) offset(-r) translate([-w / 2, 0]) square([w, l]);
@@ -69,15 +72,10 @@ module shell() {
             translate([s * screw_x, screw_y, wall]) cylinder(d = 6.4, h = front_z - wall + eps);
             translate([s * half_w, length, wall]) cylinder(d = 2, h = front_z - wall + eps);
           }
-          // Ribs that centre the board.
-          for (s = [-1, 1], y = [9, 46])
-            translate([s * (pcb_w / 4 + half_w / 2 + 0.06 + eps), y, (pcb_z - 1.5 + front_z) / 2])
-              cube([half_w - pcb_w / 2 - 0.1, 2, front_z - pcb_z + 1.5 + eps], center = true);
-          // Pads that stop the board lifting.
-          for (x = [-5, 5]) {
-            translate([x - 0.8, 38, pcb_top + parts_h + 0.3]) cube([1.6, 12, 2.3 + eps]);
-            translate([x - 0.8, 2.5, pcb_top + parts_h + 0.3]) cube([1.6, 4, 2.3 + eps]);
-          }
+          // Ribs that stop the board lifting off the plate.
+          translate([-4, -eps, pin_z + 0.3]) cube([8, 2.4, front_z - pin_z - 0.3 + eps]);
+          translate([-5, 51.2, pin_z + 0.3]) cube([10, 1.6, front_z - pin_z - 0.3 + eps]);
+          translate([-0.8, 47, pin_z + 0.3]) cube([1.6, 10, front_z - pin_z - 0.3 + eps]);
           // Cup for the microphone.
           translate([0, mic_y, front_z - mic_stand - mic_t - 1.4])
             difference() {
@@ -99,10 +97,12 @@ module shell() {
       cylinder(d = 17, h = 1);
       translate([0, 0, -eps]) cylinder(d = 15.4, h = 2);
     }
-    // USB plugs. The board's corners rest on the wall left at each side.
-    translate([0, -wall / 2, usb_z]) cube([usb_pitch + plug_w + 0.4, 2 * wall, plug_h + 0.8], center = true);
-    // Tongue pocket.
-    translate([-6.3, -1.5, wall + 1.2]) cube([12.6, 3, 2.2]);
+    // USB plugs, open at the wall. The board's corners rest on the wall left at
+    // each side, so pulling a cable out cannot pull the board out.
+    translate([-usb_w / 2, -2 * wall, -eps]) cube([usb_w, 3 * wall, usb_z + plug_h / 2 + 0.4]);
+    // Pockets for the plate's tongues.
+    for (s = [-1, 1]) translate([s * (usb_w / 2 + half_w - 0.1) / 2 - (half_w - 0.1 - usb_w / 2) / 2 - eps, -1.5, wall + 1.2])
+      cube([half_w - 0.1 - usb_w / 2 + 2 * eps, 3, 2.2]);
     // Air slots.
     for (s = [-1, 1], i = [0:5])
       translate([s * (half_w + wall / 2), 14 + i * 5.5, 13]) cube([2 * wall, 2, 11], center = true);
@@ -113,31 +113,28 @@ module shell() {
 }
 
 module plate() {
-  ped_w = row_gap - 0.7;
   difference() {
     union() {
-      translate([0, fit, 0]) rounded(2 * (half_w - fit), length - 2 * fit, wall, 1.4);
-      // Tongue that hooks into the USB end.
-      // Sloped underneath so it prints without supports.
-      translate([-6, 0, 0]) rotate([90, 0, 90]) linear_extrude(12)
-        polygon([[0.4, wall - eps], [2, wall - eps], [2, wall + 3.15], [-1.2, wall + 3.15], [-1.2, wall + 2.55], [0, wall + 1.35], [0.4, wall + 1.35]]);
-      // Stand for the board; it fits between the header strips.
-      translate([0, 4, wall - eps]) difference() {
-        translate([-ped_w / 2, 0, 0]) cube([ped_w, 50, wire_room + eps]);
-        for (y = [1.8, 18.2, 34.6]) translate([-ped_w / 2 + 1.8, y, 1]) cube([ped_w - 3.6, 13.6, wire_room + 1]);
-        // Windows, so spare wire can be tucked inside the stand.
-        for (y = [2.6, 19, 35.4]) translate([-ped_w, y, 2.5]) cube([2 * ped_w, 12, wire_room - 7.5]);
-      }
-      // Stop that takes the push when a USB cable goes in.
-      translate([-6, 53.9, wall - eps]) cube([12, pcb_y + pcb_l + stop_gap - 53.9 + 2, wire_room + eps]);
-      translate([-6, pcb_y + pcb_l + stop_gap, wall]) cube([12, 2, wire_room + pcb_t - 0.3]);
+      // Short at the top, so it can drop in and slide down to lock.
+      translate([0, fit, 0]) rounded(2 * (half_w - fit), length - 2 * fit - slide, wall, 1.4);
+      // Tongues either side of the USB ports, sloped to print without supports.
+      for (s = [-1, 1]) translate([s * (usb_w / 2 + 1.75) - 1.35, 0, 0]) rotate([90, 0, 90]) linear_extrude(2.7)
+        polygon([[0.4, wall - eps], [2.4, wall - eps], [2.4, wall + 3.15], [-1.2, wall + 3.15], [-1.2, wall + 2.55], [0, wall + 1.35], [0.4, wall + 1.35]]);
+      // Pads: the USB ports and the metal can rest on these.
+      translate([-11, 0.8, wall - eps]) cube([22, 5.5, usb_gap + eps]);
+      translate([-7, pcb_y + pcb_l - 18, wall - eps]) cube([14, 14, usb_gap + eps]);
+      // Rails that centre the board.
+      for (s = [-1, 1], y = [8, 24, 42])
+        translate([s * (pcb_w / 2 + 1.05) - 0.8, y, wall - eps]) cube([1.6, 9, pin_z - wall]);
+      // Stops that take the push when a USB cable goes in.
+      for (s = [-1, 1]) translate([s * 11.6 - 2, pcb_y + pcb_l + 0.2, wall - eps]) cube([4, 2, pin_z - wall]);
       // Cover over the wall screw, so it cannot touch the wiring.
-      translate([-6, mic_y - 8, wall - eps]) cube([12, 17, 4.8]);
+      translate([-6, mic_y - 9, wall - eps]) cube([12, 17, 4.8]);
     }
     // Keyhole for one wall screw with a head up to 7.5 mm.
-    translate([0, mic_y - 3, -eps]) cylinder(d = 8, h = wall + 3.6);
-    hull() for (d = [0, 6]) translate([0, mic_y - 3 + d, -eps]) cylinder(d = 4.2, h = wall + 1);
-    hull() for (d = [0, 6]) translate([0, mic_y - 3 + d, wall - 0.4]) cylinder(d = 8, h = 4);
+    translate([0, mic_y - 4, -eps]) cylinder(d = 8, h = wall + 3.6);
+    hull() for (d = [0, 6]) translate([0, mic_y - 4 + d, -eps]) cylinder(d = 4.2, h = wall + 1);
+    hull() for (d = [0, 6]) translate([0, mic_y - 4 + d, wall - 0.4]) cylinder(d = 8, h = 4);
     for (s = [-1, 1]) translate([s * screw_x, screw_y, -eps]) {
       cylinder(d = 3.4, h = 10);
       cylinder(d1 = 6.6, d2 = 3.4, h = 1.7);
@@ -162,7 +159,7 @@ module fit_test() {
 
 /* ---- Stand-in parts, for checking the fit and for pictures ---- */
 module board(piece = "all") {
-  translate([0, pcb_y, pcb_z]) {
+  translate([0, pcb_y, pin_z]) rotate([0, 180, 0]) {
     if (piece == "all" || piece == "pcb") translate([-pcb_w / 2, 0, 0]) cube([pcb_w, pcb_l, pcb_t]);
     if (piece == "all" || piece == "metal") {
       translate([-8, pcb_l - 19.5, pcb_t]) cube([16, 18, 3.1]);
@@ -172,8 +169,8 @@ module board(piece = "all") {
       translate([-9, pcb_l - 19.5, pcb_t]) cube([18, 19.5 + antenna, 0.8]);
       for (s = [-1, 1]) translate([s * 12.7 - 1.27, 0.8, -2.5]) cube([2.54, 55.8, 2.5]);
       // Dupont plugs on 3V3 and GPIO4-6 (one row) and two GNDs (the other).
-      for (y = [pcb_l - 4.6, pcb_l - 12.2, pcb_l - 14.8, pcb_l - 17.3]) translate([-13.95, y, -16.5]) cube([2.5, 2.5, 14]);
-      for (y = [pcb_l - 4.6, 0.85]) translate([11.45, y, -16.5]) cube([2.5, 2.5, 14]);
+      for (n = [1, 4, 5, 6]) translate([-13.95, 56.6 - 2.54 * n, -16.5]) cube([2.5, 2.5, 14]);
+      for (n = [1, 22]) translate([11.45, 56.6 - 2.54 * n, -16.5]) cube([2.5, 2.5, 14]);
     }
   }
 }

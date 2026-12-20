@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1010" role="img" aria-label="Wiring diagram on a desk: parts side up: SD to 6, WS to 5, SCK to 4, VDD to 3V3, GND to GND, L/R to GND" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="900" height="1010" rx="12" fill="#ffffff" />
+<text x="450" y="40" font-size="26" text-anchor="middle" fill="#1d2329" font-weight="bold">On a desk: parts side up</text>
+<text x="450" y="66" font-size="16" text-anchor="middle" fill="#5a6570" font-weight="normal">For testing before it goes in the case</text>
+<circle cx="450" cy="160" r="72" fill="#1f6b46"/>
+<text x="450" y="130" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold">INMP441</text>
+<circle cx="450" cy="160" r="5" fill="#0c2419"/>
+<text x="450" y="188" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="normal">sound hole</text>
+<rect x="280" y="240" width="340" height="34" rx="4" fill="#1f6b46" />
+<rect x="380" y="338" width="140" height="60" rx="4" fill="#3b4148" />
+<rect x="320" y="376" width="260" height="552" rx="8" fill="#23262b" />
+<rect x="388" y="902" width="50" height="40" rx="4" fill="#c9ccd0" />
+<rect x="462" y="902" width="50" height="40" rx="4" fill="#c9ccd0" />
+<rect x="388" y="390" width="124" height="130" rx="4" fill="#c9ccd0" />
+<text x="450" y="460" font-size="18" text-anchor="middle" fill="#1d2329" font-weight="bold">ESP32-S3</text>
+<text x="450" y="966" font-size="15" text-anchor="middle" fill="#5a6570" font-weight="normal">USB ports</text>
+<text x="450" y="362" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="normal">antenna</text>
+<rect x="327" y="393" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="348" y="405" font-size="13" text-anchor="start" fill="#ffffff" font-weight="bold">3V3</text>
+<rect x="327" y="417" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="429" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">3V3</text>
+<rect x="327" y="441" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="453" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">RST</text>
+<rect x="327" y="465" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="348" y="477" font-size="13" text-anchor="start" fill="#ffffff" font-weight="bold">4</text>
+<rect x="327" y="489" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="348" y="501" font-size="13" text-anchor="start" fill="#ffffff" font-weight="bold">5</text>
+<rect x="327" y="513" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="348" y="525" font-size="13" text-anchor="start" fill="#ffffff" font-weight="bold">6</text>
+<rect x="327" y="537" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="549" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">7</text>
+<rect x="327" y="561" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="573" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">15</text>
+<rect x="327" y="585" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="597" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">16</text>
+<rect x="327" y="609" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="621" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">17</text>
+<rect x="327" y="633" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="645" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">18</text>
+<rect x="327" y="657" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="669" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">8</text>
+<rect x="327" y="681" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="693" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">3</text>
+<rect x="327" y="705" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="717" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">46</text>
+<rect x="327" y="729" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="741" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">9</text>
+<rect x="327" y="753" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="765" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">10</text>
+<rect x="327" y="777" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="789" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">11</text>
+<rect x="327" y="801" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="813" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">12</text>
+<rect x="327" y="825" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="837" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">13</text>
+<rect x="327" y="849" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="861" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">14</text>
+<rect x="327" y="873" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="885" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">5V</text>
+<rect x="327" y="897" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="348" y="909" font-size="13" text-anchor="start" fill="#8d969f" font-weight="normal">GND</text>
+<rect x="559" y="393" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="552" y="405" font-size="13" text-anchor="end" fill="#ffffff" font-weight="bold">GND</text>
+<rect x="559" y="417" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="429" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">TX</text>
+<rect x="559" y="441" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="453" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">RX</text>
+<rect x="559" y="465" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="477" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">1</text>
+<rect x="559" y="489" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="501" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">2</text>
+<rect x="559" y="513" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="525" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">42</text>
+<rect x="559" y="537" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="549" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">41</text>
+<rect x="559" y="561" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="573" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">40</text>
+<rect x="559" y="585" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="597" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">39</text>
+<rect x="559" y="609" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="621" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">38</text>
+<rect x="559" y="633" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="645" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">37</text>
+<rect x="559" y="657" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="669" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">36</text>
+<rect x="559" y="681" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="693" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">35</text>
+<rect x="559" y="705" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="717" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">0</text>
+<rect x="559" y="729" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="741" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">45</text>
+<rect x="559" y="753" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="765" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">48</text>
+<rect x="559" y="777" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="789" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">47</text>
+<rect x="559" y="801" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="813" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">21</text>
+<rect x="559" y="825" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="837" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">20</text>
+<rect x="559" y="849" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="861" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">19</text>
+<rect x="559" y="873" width="14" height="14" rx="2" fill="#6b727a" />
+<text x="552" y="885" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">GND</text>
+<rect x="559" y="897" width="14" height="14" rx="2" fill="#f2d15c" />
+<text x="552" y="909" font-size="13" text-anchor="end" fill="#ffffff" font-weight="bold">GND</text>
+<polyline points="327,520 208,520 208,278 310,278 310,274" fill="none" stroke="#2e9e5b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="310" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">SD</text>
+<text x="190" y="525" font-size="15" text-anchor="end" fill="#2e9e5b" font-weight="bold">SD to GPIO6 (green)</text>
+<polyline points="327,496 234,496 234,294 366,294 366,274" fill="none" stroke="#2f6fd0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="366" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">WS</text>
+<text x="190" y="501" font-size="15" text-anchor="end" fill="#2f6fd0" font-weight="bold">WS to GPIO5 (blue)</text>
+<polyline points="327,472 260,472 260,310 422,310 422,274" fill="none" stroke="#e0a100" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="422" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">SCK</text>
+<text x="190" y="477" font-size="15" text-anchor="end" fill="#e0a100" font-weight="bold">SCK to GPIO4 (yellow)</text>
+<polyline points="327,400 286,400 286,326 478,326 478,274" fill="none" stroke="#d63a3a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="478" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">VDD</text>
+<text x="190" y="405" font-size="15" text-anchor="end" fill="#d63a3a" font-weight="bold">VDD to 3V3 (red)</text>
+<polyline points="573,400 614,400 614,326 534,326 534,274" fill="none" stroke="#222222" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="534" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">GND</text>
+<text x="710" y="405" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">GND to GND (black)</text>
+<polyline points="573,904 640,904 640,310 590,310 590,274" fill="none" stroke="#8a5a3c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="590" y="263" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">L/R</text>
+<text x="710" y="909" font-size="15" text-anchor="start" fill="#8a5a3c" font-weight="bold">L/R to GND (brown)</text>
+<text x="450" y="998" font-size="15" text-anchor="middle" fill="#5a6570" font-weight="normal">Microphone pins sit in a different order on the real part. Go by its labels.</text>
+</svg>

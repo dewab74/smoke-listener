@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 365" role="img" aria-label="Side view: pins on the same side as the metal can, solder on the blank side" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="760" height="365" rx="12" fill="#ffffff" />
+<text x="380" y="36" font-size="22" text-anchor="middle" fill="#1d2329" font-weight="bold">Which way round to solder the microphone</text>
+<rect x="90" y="84" width="235" height="26" rx="2" fill="#e4e0d6" />
+<rect x="435" y="84" width="235" height="26" rx="2" fill="#e4e0d6" />
+<text x="110" y="74" font-size="15" text-anchor="start" fill="#5a6570" font-weight="normal">front of the case</text>
+<path d="M352 60 q28 14 56 0 M358 44 q22 12 44 0" fill="none" stroke="#2f6fd0" stroke-width="4"/>
+<text x="422" y="62" font-size="15" text-anchor="start" fill="#2f6fd0" font-weight="bold">sound comes in here</text>
+<rect x="180" y="160" width="192" height="22" rx="2" fill="#1f6b46" />
+<rect x="388" y="160" width="192" height="22" rx="2" fill="#1f6b46" />
+<path d="M380 112 V158" stroke="#2f6fd0" stroke-width="4" stroke-dasharray="7 6"/>
+<rect x="330" y="182" width="100" height="34" rx="4" fill="#d6b45c" />
+<text x="380" y="205" font-size="14" text-anchor="middle" fill="#1d2329" font-weight="normal">metal can</text>
+<rect x="240" y="150" width="10" height="160" rx="1" fill="#b9bcc0" />
+<path d="M227 160 Q245 128 263 160 Z" fill="#8f979f"/>
+<rect x="225" y="182" width="40" height="28" rx="2" fill="#15161a" />
+<rect x="228" y="232" width="34" height="112" rx="3" fill="#15161a" />
+<rect x="510" y="150" width="10" height="160" rx="1" fill="#b9bcc0" />
+<path d="M497 160 Q515 128 533 160 Z" fill="#8f979f"/>
+<rect x="495" y="182" width="40" height="28" rx="2" fill="#15161a" />
+<rect x="498" y="232" width="34" height="112" rx="3" fill="#15161a" />
+<text x="170" y="152" font-size="15" text-anchor="end" fill="#1d2329" font-weight="normal">solder on</text>
+<text x="170" y="170" font-size="15" text-anchor="end" fill="#1d2329" font-weight="normal">the blank side</text>
+<text x="595" y="152" font-size="15" text-anchor="start" fill="#1d2329" font-weight="normal">keep solder and flux</text>
+<text x="595" y="170" font-size="15" text-anchor="start" fill="#1d2329" font-weight="normal">out of the tiny hole</text>
+<text x="205" y="206" font-size="15" text-anchor="end" fill="#1d2329" font-weight="normal">pins on the</text>
+<text x="205" y="224" font-size="15" text-anchor="end" fill="#1d2329" font-weight="normal">can's side</text>
+<text x="380" y="300" font-size="15" text-anchor="middle" fill="#1d2329" font-weight="normal">Dupont plugs</text>
+</svg>

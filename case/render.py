@@ -24,11 +24,15 @@ LOOK = {  # colour, metalness
 PARTS = {name: pv.read(STL / f"{name}.stl") for name in LOOK}
 
 
-def picture(name, eye, look_at, up=(0, 0, 1), zoom=1.0, size=(1400, 1050), lift=None, cut=False):
+def picture(
+    name, eye, look_at, up=(0, 0, 1), zoom=1.0, size=(1400, 1050), lift=None, cut=False, hide=()
+):
     p = pv.Plotter(off_screen=True, window_size=size, lighting="none")
     p.set_background("#ffffff", top="#dfe5ea")
     p.enable_anti_aliasing("ssaa")
     for part, (colour, metal) in LOOK.items():
+        if part in hide:
+            continue
         mesh = PARTS[part].translate((0, 0, (lift or {}).get(part, 0)))
         if cut:
             mesh = mesh.clip_closed_surface(normal=(-1, 0, 0), origin=(0.6, 0, 0))
@@ -52,8 +56,19 @@ def picture(name, eye, look_at, up=(0, 0, 1), zoom=1.0, size=(1400, 1050), lift=
 
 
 MIDDLE = (0, 42, 17)
-APART = {"shell": 62, "mic-pcb": 34, "mic-metal": 34, "mic-black": 34, "plate": -26, "screws": -44}
+BOARD = ("board-pcb", "board-metal", "board-black")
+MIC = ("mic-pcb", "mic-metal", "mic-black")
+APART = {"shell": 75, **dict.fromkeys(MIC, 48), **dict.fromkeys(BOARD, 18), "screws": -18}
 picture("front", (75, -60, 150), MIDDLE, up=(0, 1, 0), zoom=1.25, size=(1000, 1300))
 picture("back", (-70, -50, -130), MIDDLE, up=(0, 1, 0), zoom=1.25, size=(1000, 1300))
 picture("cutaway", (150, 42, 30), MIDDLE, zoom=1.35, size=(1500, 800), cut=True)
 picture("exploded", (190, -110, 95), MIDDLE, zoom=1.35, size=(1100, 1400), lift=APART)
+picture(
+    "plate",
+    (45, -20, 150),
+    MIDDLE,
+    up=(0, 1, 0),
+    zoom=1.3,
+    size=(1000, 1300),
+    hide=("shell", "screws", *MIC),
+)
