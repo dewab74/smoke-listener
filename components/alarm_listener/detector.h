@@ -179,8 +179,10 @@ class Detector {
 
   void end_group_(Track& t) {
     const double start = t.start[0];
-    if (matches_(t, 3, 300, 850, 850, 1170)) {
-      t.smoke_run = (start - t.smoke_last > 3200 && start - t.smoke_last < 4900) ? t.smoke_run + 1 : 1;
+    // Real alarms have been recorded running 15-18% fast, and a second alarm at
+    // the same pitch can cut a beep to about half its length.
+    if (matches_(t, 3, 250, 850, 780, 1170)) {
+      t.smoke_run = (start - t.smoke_last > 3000 && start - t.smoke_last < 4900) ? t.smoke_run + 1 : 1;
       t.smoke_last = start;
       if (t.smoke_run >= smoke_groups) {
         smoke_ = true;

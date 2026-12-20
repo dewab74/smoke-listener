@@ -88,6 +88,11 @@ def recorded(n, on, off, pause, secs):
     return out
 
 
+def clip(name):
+    with wave.open(str(HERE / "audio" / name)) as w:
+        return np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+
+
 def gain(x, db):
     return x * 10 ** (db / 20)
 
@@ -147,6 +152,7 @@ for s in (0.9, 1.1):
         (f"smoke timing x{s}", "smoke", gain(smoke(s=s, secs=30), -20) + noise(30, -65)),
         (f"CO timing x{s}", "co", gain(co(s=s, secs=30), -20) + noise(30, -65)),
     ]
+cases.append(("smoke timing x0.82", "smoke", gain(smoke(s=0.82, secs=30), -20) + noise(30, -65)))
 for rate in (1, 2, 4, 7, 15, 30, 60, 120):
     for kind, (count, on, off, pause) in (("smoke", (3, 0.5, 0.5, 1.5)), ("co", (4, 0.1, 0.1, 5))):
         x = gain(sweeping(count, on, off, pause, 30, rate), -20) + noise(30, -65)
@@ -191,6 +197,13 @@ cases += [
         "smokeco",
         gain(np.r_[smoke(secs=8), co(secs=13), np.zeros(5 * FS)], -20) + noise(26, -65),
     ),
+    ("real recording: two alarms, same pitch, out of step", "smoke", clip("two-alarms.wav")),
+    (
+        "timer: 3 quarter-second beeps, short pause",
+        "",
+        gain(beeps(3000, 3, 0.25, 0.5, 1.5, 60), -20),
+    ),
+    ("timer: 3 half-second beeps, long pause", "", gain(beeps(3000, 3, 0.5, 0.5, 5, 60), -20)),
     ("quiet room", "", noise(60, -65)),
     ("loud hiss", "", noise(60, -20)),
     ("talking", "", speech(1200, -15)),
