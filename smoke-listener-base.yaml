@@ -66,3 +66,22 @@ alarm_listener:
 binary_sensor:
   - platform: status
     name: Status
+
+# Health readings, to show a listener is running and why it last restarted.
+debug:
+
+time:
+  - platform: homeassistant  # uptime is shown as the time it started
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+  - platform: uptime
+    name: Uptime
+    type: timestamp
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: Last restart reason

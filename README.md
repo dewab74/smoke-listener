@@ -136,6 +136,10 @@ device. Add it and enter the API key if asked.
 Then press an alarm's test button nearby. "Last beep pitch" should change and
 "Microphone" should show no problem. Fix any trouble now, while it is still open.
 
+"Wi-Fi signal", "Uptime" and "Last restart reason" help explain a listener that
+drops out. They don't show that it can hear; only "Microphone" and a real alarm
+test do.
+
 ### 6. Put it in the case
 
 ![The parts pulled apart](case/renders/exploded.png)
