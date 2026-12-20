@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import wave
 
 import numpy as np
 from scipy.signal import fftconvolve, lfilter
@@ -49,6 +50,42 @@ def smoke(hz=3200, secs=25, s=1.0, start=1.0):
 
 def co(hz=3200, secs=25, s=1.0, start=1.0):
     return beeps(hz, 4, 0.1 * s, 0.1 * s, 5 * s, secs, start)
+
+
+def sweeping(n, on, off, pause, secs, rate):
+    """First Alert "spread spectrum" horn: sweeps 2200-3400 Hz. The manuals give
+    the range but not the speed, so the tests try a wide spread of speeds."""
+    out = np.zeros(int(secs * FS))
+    at = 1.0
+    k = np.arange(int(on * FS)) / FS
+    x = np.sin(2 * np.pi * np.cumsum(2200 + 1200 * ((k * rate) % 1)) / FS)
+    while at < secs - on:
+        for _ in range(n):
+            i = int(at * FS)
+            if i + len(x) < len(out):
+                out[i : i + len(x)] += x
+            at += on + off
+        at += pause - off
+    return out
+
+
+def recorded(n, on, off, pause, secs):
+    """A real warbling horn, cut into beeps. Each beep starts elsewhere in the clip."""
+    with wave.open(str(HERE / "audio" / "warbling-horn.wav")) as w:
+        clip = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+    out = np.zeros(int(secs * FS))
+    at, beep = 1.0, 0
+    while at < secs - on:
+        for _ in range(n):
+            j = int((beep * 0.37 % 4) * FS)
+            x = clip[j : j + int(on * FS)]
+            i = int(at * FS)
+            if i + len(x) < len(out):
+                out[i : i + len(x)] += x
+            at += on + off
+            beep += 1
+        at += pause - off
+    return out
 
 
 def gain(x, db):
@@ -110,6 +147,14 @@ for s in (0.9, 1.1):
         (f"smoke timing x{s}", "smoke", gain(smoke(s=s, secs=30), -20) + noise(30, -65)),
         (f"CO timing x{s}", "co", gain(co(s=s, secs=30), -20) + noise(30, -65)),
     ]
+for rate in (1, 2, 4, 7, 15, 30, 60, 120):
+    for kind, (count, on, off, pause) in (("smoke", (3, 0.5, 0.5, 1.5)), ("co", (4, 0.1, 0.1, 5))):
+        x = gain(sweeping(count, on, off, pause, 30, rate), -20) + noise(30, -65)
+        cases.append((f"{kind}, sweeping pitch {rate}/s", kind, x))
+cases += [
+    ("smoke, real warbling horn", "smoke", recorded(3, 0.5, 0.5, 1.5, 30) + noise(30, -65)),
+    ("CO, real warbling horn", "co", recorded(4, 0.1, 0.1, 5, 30) + noise(30, -65)),
+]
 for lv in (-40, -50, -60):
     cases += [
         (f"smoke, faint {lv} dB", "smoke", gain(smoke(), lv) + noise(25, -70)),
@@ -141,10 +186,16 @@ cases += [
         "co",
         gain(np.r_[co(secs=30), beeps(3200, 4, 0.1, 0.1, 60, 180)], -20) + noise(210, -65),
     ),
+    (
+        "combination alarm test button: 2 smoke, 2 CO",
+        "smokeco",
+        gain(np.r_[smoke(secs=8), co(secs=13), np.zeros(5 * FS)], -20) + noise(26, -65),
+    ),
     ("quiet room", "", noise(60, -65)),
     ("loud hiss", "", noise(60, -20)),
-    ("talking", "", speech(120, -15)),
-    ("music", "", music(600, -20)),
+    ("talking", "", speech(1200, -15)),
+    ("music", "", music(3600, -20)),
+    ("steady sweeping tone", "", gain(sweeping(1, 60, 0, 1, 62, 7), -20)),
     ("steady 3.2 kHz tone", "", gain(tone(60, 3200), -20)),
     ("low-battery chirp", "", gain(beeps(3200, 1, 0.05, 0, 30, 120), -20)),
     (

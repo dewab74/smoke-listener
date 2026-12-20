@@ -1,6 +1,6 @@
 #pragma once
 // Recognises smoke (T3) and CO (T4) alarm beeps by rhythm, at any pitch in
-// 2.5-4.0 kHz, so one setup covers different brands. No ESPHome dependencies:
+// 2.1-4.0 kHz, so one setup covers different brands. No ESPHome dependencies:
 // tests/ compiles this same file on a computer.
 //
 // Smoke (T3): 3 beeps of 0.5 s, 0.5 s apart, then 1.5 s of quiet.
@@ -17,12 +17,15 @@ class Detector {
  public:
   static constexpr int RATE = 16000;
   static constexpr int FRAME = 256;  // 16 ms
-  static constexpr int BINS = 25;    // 2500-4000 Hz in 62.5 Hz steps
+  static constexpr int BINS = 31;    // 2125-4000 Hz in 62.5 Hz steps
+  static constexpr int REFS = 10;    // 1000-1900 Hz, where alarms are quiet
   static constexpr float FRAME_MS = 1000.0f * FRAME / RATE;
 
   float min_level_db = -75.0f;   // quieter tones are ignored
   float tone_margin_db = 12.0f;  // how far a tone must stand above its neighbours
-  int smoke_groups = 3;          // full patterns needed before reporting
+  // Two, because the test button on First Alert and Kidde combination alarms
+  // plays only two smoke patterns (then two CO ones).
+  int smoke_groups = 2;  // full patterns needed before reporting
   int co_groups = 2;
   uint32_t smoke_hold_ms = 30000;
   uint32_t co_hold_ms = 90000;  // some alarms drop to one CO pattern a minute
@@ -30,6 +33,7 @@ class Detector {
   Detector() {
     for (int i = 0; i < FRAME; i++) window_[i] = 0.5f - 0.5f * cosf(2.0f * PI_F * i / (FRAME - 1));
     for (int b = 0; b < BINS; b++) coeff_[b] = 2.0f * cosf(2.0f * PI_F * bin_hz_(b) / RATE);
+    for (int r = 0; r < REFS; r++) ref_coeff_[r] = 2.0f * cosf(2.0f * PI_F * (1000.0f + 100.0f * r) / RATE);
   }
 
   void feed(const int16_t* pcm, size_t count) {
@@ -55,7 +59,7 @@ class Detector {
   // suits every room (echo fills gaps, reflections dent beeps), so try three.
   static constexpr int DROPS = 3;
   static constexpr float DROP_DB[DROPS] = {5.0f, 9.0f, 15.0f};
-  static float bin_hz_(int b) { return 2500.0f + 62.5f * b; }
+  static float bin_hz_(int b) { return 2125.0f + 62.5f * b; }
 
   // Each pitch is followed on its own, so two alarms sounding out of step
   // (different brands are rarely the same pitch) do not scramble each other.
@@ -75,14 +79,7 @@ class Detector {
     now_ += FRAME_MS;
     float power[BINS], sorted[BINS];
     for (int b = 0; b < BINS; b++) {
-      float s1 = 0, s2 = 0;
-      for (int i = 0; i < FRAME; i++) {
-        const float s = coeff_[b] * s1 - s2 + frame_[i] * window_[i];
-        s2 = s1;
-        s1 = s;
-      }
-      // Scaled so a full-scale sine reads about 0 dB.
-      power[b] = (s1 * s1 + s2 * s2 - coeff_[b] * s1 * s2) * (16.0f / (float(FRAME) * FRAME));
+      power[b] = power_at_(coeff_[b]);
       sorted[b] = power[b];
     }
     std::nth_element(sorted, sorted + BINS / 2, sorted + BINS);
@@ -94,8 +91,37 @@ class Detector {
       for (int d = 0; d < DROPS; d++) update_(tracks_[d][b], b, b == top, db, median_db, DROP_DB[d]);
     }
 
+    // Some horns sweep or warble instead of holding one pitch, so also follow
+    // (a) the loudest tone wherever it goes, for slow sweeps, and (b) the whole
+    // band against the pitches just below it, for sweeps too fast to look like a
+    // tone. The median ignores a stray overtone below the band. Real warbling
+    // horns flutter by 15 dB, so each level is the louder of two frames.
+    float band = 0, ref[REFS];
+    for (int b = 0; b < BINS; b++) band += power[b] / BINS;
+    for (int r = 0; r < REFS; r++) ref[r] = power_at_(ref_coeff_[r]);
+    std::nth_element(ref, ref + REFS / 2, ref + REFS);
+    const float top_db = db_(std::max(power[top], last_top_));
+    const float band_db = db_(std::max(band, last_band_));
+    for (int d = 0; d < DROPS; d++) {
+      update_(loudest_[d], top, false, top_db, median_db, DROP_DB[d]);
+      update_(band_[d], top, false, band_db, db_(ref[REFS / 2]), DROP_DB[d]);
+    }
+    last_top_ = power[top];
+    last_band_ = band;
+
     if (smoke_ && now_ - smoke_seen_ > smoke_hold_ms) smoke_ = false;
     if (co_ && now_ - co_seen_ > co_hold_ms) co_ = false;
+  }
+
+  // Power at one pitch, scaled so a full-scale sine reads about 0 dB.
+  float power_at_(float coeff) const {
+    float s1 = 0, s2 = 0;
+    for (int i = 0; i < FRAME; i++) {
+      const float s = coeff * s1 - s2 + frame_[i] * window_[i];
+      s2 = s1;
+      s1 = s;
+    }
+    return (s1 * s1 + s2 * s2 - coeff * s1 * s2) * (16.0f / (float(FRAME) * FRAME));
   }
 
   static float db_(float power) { return 10.0f * log10f(power + 1e-12f); }
@@ -172,10 +198,12 @@ class Detector {
     t.count = 0;
   }
 
-  float window_[FRAME], coeff_[BINS], frame_[FRAME];
+  float window_[FRAME], coeff_[BINS], ref_coeff_[REFS], frame_[FRAME];
   int fill_ = 0;
   double now_ = 0;
   Track tracks_[DROPS][BINS];
+  Track loudest_[DROPS], band_[DROPS];
+  float last_top_ = 0, last_band_ = 0;
   float last_db_ = -120, last_hz_ = 0;
   uint32_t beeps_ = 0;
   double smoke_seen_ = 0, co_seen_ = 0;
