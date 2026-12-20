@@ -37,9 +37,11 @@ change the numbers at the top of `case.scad` and run `./build.sh`.
 ## Brass inserts
 
 The two screw posts take M3 heat-set inserts, so the case can be opened many times.
-The holes are 4.0 mm wide and 9 mm deep, for inserts about 4.6 mm wide and up to
-6 mm long. Makers differ, so check yours and change `insert_hole` if they give another
-size. Without inserts, set it to 2.6 and drive the screws straight into the plastic.
+The holes are 4.0 mm wide, the size the maker gives for M3x4x4.2 inserts (4 mm long,
+4.2 mm wide), and 9 mm deep, which fits inserts up to 6 mm long. Makers differ, so
+check yours and change `insert_hole` if they give another size. If the practice insert
+pulls out or turns, try 3.9. Without inserts, set it to 2.6 and drive the screws
+straight into the plastic.
 
 1. Practise on the fit test.
 2. Set the iron to about 220 C for PLA or 245 C for PETG, with an insert tip if

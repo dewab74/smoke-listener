@@ -49,7 +49,7 @@ assembled yet, so expect to adjust something.
 - INMP441 microphone, the round 14 mm board
 - Six female-to-female Dupont wires, 20 cm (10 cm is too short for the L/R wire)
 - Two M3 x 10 countersunk screws
-- Two M3 heat-set brass inserts, about 4.6 mm wide and up to 6 mm long
+- Two M3 heat-set brass inserts, 4.2 mm wide and 4 mm long (sold as M3x4x4.2)
 - One wall screw with a head up to 7.5 mm wide
 - USB-C cable and a phone charger
 - Soldering iron and hot glue
