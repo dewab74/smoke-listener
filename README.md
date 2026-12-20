@@ -43,6 +43,15 @@ is recorded or sent. "Microphone" turns to a problem if the microphone goes dead
 | WS | GPIO5 |
 | SD | GPIO6 |
 
+The microphone hears through the tiny hole on the blank side of its board, so fit
+its pins on the same side as the metal can.
+
+## Case
+
+![The printed case](case/renders/front.png)
+
+Print files, pictures and assembly steps are in [case/](case/README.md).
+
 ## Build
 
 Needs `secrets.yaml` beside the config (never commit it): `wifi_ssid`,

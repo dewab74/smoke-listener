@@ -8,4 +8,6 @@
 - A missed alarm must never look like a quiet house: keep the microphone
   problem sensor required.
 - Never commit `secrets.yaml`. Never record or send audio.
+- After changing `case/case.scad`, run `case/build.sh` so the print files and
+  pictures match it.
 - Conventional Commits.

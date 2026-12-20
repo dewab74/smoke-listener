@@ -1,0 +1,216 @@
+// Case for the smoke listener: ESP32-S3 N16R8 board + round INMP441 microphone.
+// Units are mm. x = width, y = length (0 is inside the USB end), z = up from the wall.
+//
+// Render one piece:  openscad -D 'part="shell"' -o shell.stl case.scad
+part = "assembly";  // shell | plate | fit_test | assembly | board | mic | screws
+
+/* [Measure your parts] */
+pcb_w = 28.0;       // board width
+pcb_l = 57.2;       // board length, without the antenna that sticks out
+pcb_t = 1.6;
+antenna = 6.2;      // how far the antenna sticks out past the board
+parts_h = 3.3;      // tallest part on the board (USB ports, metal can)
+row_gap = 20.3;     // clear width between the two header strips, underneath
+mic_d = 14.2;       // microphone board diameter
+mic_t = 1.6;        // microphone board thickness
+plug_w = 12.5;      // USB-C plug body
+plug_h = 7.0;
+usb_pitch = 12.3;   // distance between the two USB ports
+
+/* [Case] */
+wall = 2.4;
+fit = 0.25;         // gap between printed parts
+wire_room = 25.5;   // header strip 2.5 + Dupont plug 14 + 9 for the wire to bend
+stop_gap = 0.6;     // lets the plate swing shut past the end of the board
+antenna_hole = 0;   // set to 6.5 to fit the external antenna
+
+$fn = $preview ? 32 : 72;
+eps = 0.01;
+
+half_w = pcb_w / 2 + 1.6;
+pcb_y = 0.4;
+pcb_z = wall + wire_room;
+pcb_top = pcb_z + pcb_t;
+front_z = pcb_top + parts_h + 2.6;  // inside of the front face
+height = front_z + wall;
+cup_r = (mic_d + 0.5) / 2;
+cup_wall = 1.6;
+mic_stand = 1.5;    // room for solder joints between microphone board and front
+mic_y = pcb_y + pcb_l + antenna + 0.9 + cup_r + cup_wall;
+length = mic_y + cup_r + cup_wall + 1.0;
+screw_x = half_w - 4.0;
+screw_y = length - 4.0;
+usb_z = pcb_top + 1.65;
+
+module rounded(w, l, h, r) {
+  linear_extrude(h) offset(r) offset(-r) translate([-w / 2, 0]) square([w, l]);
+}
+
+module outside() {
+  w = 2 * (half_w + wall);
+  l = length + 2 * wall;
+  translate([0, -wall, 0]) hull() {
+    rounded(w, l, height - 1.2, 4);
+    translate([0, 1.2, 0]) rounded(w - 2.4, l - 2.4, height, 3);
+  }
+}
+
+module shell() {
+  difference() {
+    union() {
+      difference() {
+        outside();
+        translate([0, 0, -eps]) rounded(2 * half_w, length, front_z + eps, 1.6);
+      }
+      intersection() {
+        union() {
+          // Screw posts, tied into the corners.
+          for (s = [-1, 1]) hull() {
+            translate([s * screw_x, screw_y, wall]) cylinder(d = 6.4, h = front_z - wall + eps);
+            translate([s * half_w, length, wall]) cylinder(d = 2, h = front_z - wall + eps);
+          }
+          // Ribs that centre the board.
+          for (s = [-1, 1], y = [9, 46])
+            translate([s * (pcb_w / 4 + half_w / 2 + 0.06 + eps), y, (pcb_z - 1.5 + front_z) / 2])
+              cube([half_w - pcb_w / 2 - 0.1, 2, front_z - pcb_z + 1.5 + eps], center = true);
+          // Pads that stop the board lifting.
+          for (x = [-5, 5]) {
+            translate([x - 0.8, 38, pcb_top + parts_h + 0.3]) cube([1.6, 12, 2.3 + eps]);
+            translate([x - 0.8, 2.5, pcb_top + parts_h + 0.3]) cube([1.6, 4, 2.3 + eps]);
+          }
+          // Cup for the microphone.
+          translate([0, mic_y, front_z - mic_stand - mic_t - 1.4])
+            difference() {
+              cylinder(r = cup_r + cup_wall, h = mic_stand + mic_t + 1.4 + eps);
+              translate([0, 0, -eps]) cylinder(r = cup_r, h = mic_t + 1.4 + eps);
+              cylinder(r = cup_r - 1.0, h = 20);  // rim ledge; solder joints sit inside it
+            }
+          translate([0, mic_y, front_z - mic_stand]) cylinder(d = 5, h = mic_stand + eps);
+        }
+        translate([0, -wall, 0]) rounded(2 * (half_w + wall), length + 2 * wall, height, 4);
+      }
+    }
+    // Back plate recess.
+    translate([0, 0, -eps]) rounded(2 * half_w, length, wall, 1.6);
+    // Sound hole: straight through to the microphone, flared outside.
+    translate([0, mic_y, front_z - mic_stand - eps]) cylinder(d = 2.2, h = 10);
+    translate([0, mic_y, height - 1.6]) cylinder(d1 = 2.2, d2 = 5.4, h = 1.6 + eps);
+    translate([0, mic_y, height - 0.6]) difference() {
+      cylinder(d = 17, h = 1);
+      translate([0, 0, -eps]) cylinder(d = 15.4, h = 2);
+    }
+    // USB plugs. The board's corners rest on the wall left at each side.
+    translate([0, -wall / 2, usb_z]) cube([usb_pitch + plug_w + 0.4, 2 * wall, plug_h + 0.8], center = true);
+    // Tongue pocket.
+    translate([-6.3, -1.5, wall + 1.2]) cube([12.6, 3, 2.2]);
+    // Air slots.
+    for (s = [-1, 1], i = [0:5])
+      translate([s * (half_w + wall / 2), 14 + i * 5.5, 13]) cube([2 * wall, 2, 11], center = true);
+    for (s = [-1, 1]) translate([s * screw_x, screw_y, wall - eps]) cylinder(d = 2.6, h = 12);
+    if (antenna_hole > 0)
+      translate([half_w - eps - 1, mic_y - 6, 12]) rotate([0, 90, 0]) cylinder(d = antenna_hole, h = 10);
+  }
+}
+
+module plate() {
+  ped_w = row_gap - 0.7;
+  difference() {
+    union() {
+      translate([0, fit, 0]) rounded(2 * (half_w - fit), length - 2 * fit, wall, 1.4);
+      // Tongue that hooks into the USB end.
+      // Sloped underneath so it prints without supports.
+      translate([-6, 0, 0]) rotate([90, 0, 90]) linear_extrude(12)
+        polygon([[0.4, wall - eps], [2, wall - eps], [2, wall + 3.15], [-1.2, wall + 3.15], [-1.2, wall + 2.55], [0, wall + 1.35], [0.4, wall + 1.35]]);
+      // Stand for the board; it fits between the header strips.
+      translate([0, 4, wall - eps]) difference() {
+        translate([-ped_w / 2, 0, 0]) cube([ped_w, 50, wire_room + eps]);
+        for (y = [1.8, 18.2, 34.6]) translate([-ped_w / 2 + 1.8, y, 1]) cube([ped_w - 3.6, 13.6, wire_room + 1]);
+        // Windows, so spare wire can be tucked inside the stand.
+        for (y = [2.6, 19, 35.4]) translate([-ped_w, y, 2.5]) cube([2 * ped_w, 12, wire_room - 7.5]);
+      }
+      // Stop that takes the push when a USB cable goes in.
+      translate([-6, 53.9, wall - eps]) cube([12, pcb_y + pcb_l + stop_gap - 53.9 + 2, wire_room + eps]);
+      translate([-6, pcb_y + pcb_l + stop_gap, wall]) cube([12, 2, wire_room + pcb_t - 0.3]);
+      // Cover over the wall screw, so it cannot touch the wiring.
+      translate([-6, mic_y - 8, wall - eps]) cube([12, 17, 4.8]);
+    }
+    // Keyhole for one wall screw with a head up to 7.5 mm.
+    translate([0, mic_y - 3, -eps]) cylinder(d = 8, h = wall + 3.6);
+    hull() for (d = [0, 6]) translate([0, mic_y - 3 + d, -eps]) cylinder(d = 4.2, h = wall + 1);
+    hull() for (d = [0, 6]) translate([0, mic_y - 3 + d, wall - 0.4]) cylinder(d = 8, h = 4);
+    for (s = [-1, 1]) translate([s * screw_x, screw_y, -eps]) {
+      cylinder(d = 3.4, h = 10);
+      cylinder(d1 = 6.6, d2 = 3.4, h = 1.7);
+    }
+  }
+}
+
+// A 15-minute print that checks the sizes that matter before the real one.
+module fit_test() {
+  intersection() {
+    translate([0, 0, height]) rotate([0, 180, 0]) shell();
+    translate([-50, mic_y - 10, -1]) cube([100, 60, 9]);
+  }
+  translate([0, 30, 0]) difference() {
+    translate([-half_w - 1, 0, 0]) cube([2 * half_w + 2, 14, 2.4]);
+    translate([-pcb_w / 2 - 0.2, 2, 0.8]) cube([pcb_w + 0.4, 20, 5]);
+    // Grooves for the header strips, either side of the stand's width.
+    for (s = [-1, 1])
+      translate([s * ((row_gap - 0.7) / 2 + 2.2) - 2.2, 2, -1]) cube([4.4, 20, 5]);
+  }
+}
+
+/* ---- Stand-in parts, for checking the fit and for pictures ---- */
+module board(piece = "all") {
+  translate([0, pcb_y, pcb_z]) {
+    if (piece == "all" || piece == "pcb") translate([-pcb_w / 2, 0, 0]) cube([pcb_w, pcb_l, pcb_t]);
+    if (piece == "all" || piece == "metal") {
+      translate([-8, pcb_l - 19.5, pcb_t]) cube([16, 18, 3.1]);
+      for (s = [-1, 1]) translate([s * usb_pitch / 2 - 4.5, 0, pcb_t]) cube([9, 7.3, 3.2]);
+    }
+    if (piece == "all" || piece == "black") {
+      translate([-9, pcb_l - 19.5, pcb_t]) cube([18, 19.5 + antenna, 0.8]);
+      for (s = [-1, 1]) translate([s * 12.7 - 1.27, 0.8, -2.5]) cube([2.54, 55.8, 2.5]);
+      // Dupont plugs on 3V3 and GPIO4-6 (one row) and two GNDs (the other).
+      for (y = [pcb_l - 4.6, pcb_l - 12.2, pcb_l - 14.8, pcb_l - 17.3]) translate([-13.95, y, -16.5]) cube([2.5, 2.5, 14]);
+      for (y = [pcb_l - 4.6, 0.85]) translate([11.45, y, -16.5]) cube([2.5, 2.5, 14]);
+    }
+  }
+}
+
+module mic(piece = "all") {
+  translate([0, mic_y, front_z - mic_stand - mic_t]) {
+    if (piece == "all" || piece == "pcb") difference() {
+      translate([0, 0, 0.02]) cylinder(d = mic_d, h = mic_t - 0.04);
+      cylinder(d = 1, h = 10);
+    }
+    if (piece == "all" || piece == "metal") {
+      translate([-2.4, -1.9, -1]) cube([4.7, 3.8, 1]);
+      for (s = [-1, 1], y = [-2.54, 0, 2.54]) translate([s * 3.81, y, mic_t - 0.1]) cylinder(d1 = 1.8, d2 = 0.8, h = 1.2);
+    }
+    if (piece == "all" || piece == "black")
+      for (s = [-1, 1]) translate([s * 3.81 - 1.25, -3.8, -16.5]) cube([2.5, 7.6, 16.4]);
+  }
+}
+
+module screws() {
+  for (s = [-1, 1]) translate([s * screw_x, screw_y, 0.1]) {
+    cylinder(d1 = 5.6, d2 = 2.5, h = 1.6);
+    cylinder(d = 2.5, h = 10);
+  }
+}
+
+piece = "all";
+if (part == "shell") shell();
+else if (part == "shell_print") translate([0, 0, height]) rotate([0, 180, 0]) shell();
+else if (part == "plate") plate();
+else if (part == "fit_test") fit_test();
+else if (part == "board") board(piece);
+else if (part == "mic") mic(piece);
+else if (part == "screws") screws();
+else {
+  color("white") shell();
+  color("silver") plate();
+  color("black") board();
+  color("green") mic();
+}
