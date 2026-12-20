@@ -1,0 +1,7 @@
+# Downstairs hall, between the family and living rooms.
+substitutions:
+  name: smoke-listener-downstairs
+  friendly_name: Downstairs Smoke Listener
+
+packages:
+  base: !include smoke-listener-base.yaml

@@ -1,12 +1,11 @@
 # Listens for existing smoke and CO alarms. A backup to them, never a replacement.
 #
+# Shared by every listener. Don't install this one: use smoke-listener-upstairs.yaml
+# or smoke-listener-downstairs.yaml, which set the names.
+#
 # INMP441 -> ESP32-S3:  VDD -> 3V3   GND -> GND   L/R -> GND
 #                       SCK -> GPIO4   WS -> GPIO5   SD -> GPIO6
 # Audio is analysed on the board; none is recorded or sent.
-substitutions:
-  name: smoke-listener-hallway
-  friendly_name: Hallway Smoke Listener
-
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}

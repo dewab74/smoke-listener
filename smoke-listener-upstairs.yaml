@@ -1,0 +1,7 @@
+# Upstairs hall, near the middle.
+substitutions:
+  name: smoke-listener-upstairs
+  friendly_name: Upstairs Smoke Listener
+
+packages:
+  base: !include smoke-listener-base.yaml

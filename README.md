@@ -105,10 +105,24 @@ Git ignores it; never commit it. It needs these four entries:
 | `smoke_listener_api_key` | Output of `openssl rand -base64 32` |
 | `smoke_listener_ota_password` | Any long password you make up |
 
-Plug the board into the computer and run:
+Each listener has its own small config that sets its name:
+
+| Config | Where it hangs |
+| --- | --- |
+| `smoke-listener-upstairs.yaml` | Upstairs hall, near the middle |
+| `smoke-listener-downstairs.yaml` | Downstairs hall, between the family and living rooms |
+
+Everything else is shared in `smoke-listener-base.yaml`. For another listener, copy
+one of the two and change both names. Two boards must never share a name.
+
+Plug in one board at a time, run its command, and label it:
 
 ```bash
-uvx esphome run smoke-listener-hallway.yaml
+uvx esphome run smoke-listener-upstairs.yaml
+```
+
+```bash
+uvx esphome run smoke-listener-downstairs.yaml
 ```
 
 Pick the USB port when it asks. If it can't connect, hold BOOT, tap RST, let go
@@ -116,7 +130,7 @@ of BOOT and try again, or use the other USB port. Later updates go over Wi-Fi.
 
 ### 5. Add it to Home Assistant
 
-It should appear under Settings > Devices & services as a discovered ESPHome
+Each one should appear under Settings > Devices & services as a discovered ESPHome
 device. Add it and enter the API key if asked.
 
 Then press an alarm's test button nearby. "Last beep pitch" should change and
