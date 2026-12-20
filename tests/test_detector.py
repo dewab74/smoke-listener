@@ -204,6 +204,20 @@ cases += [
         gain(beeps(3000, 3, 0.25, 0.5, 1.5, 60), -20),
     ),
     ("timer: 3 half-second beeps, long pause", "", gain(beeps(3000, 3, 0.5, 0.5, 5, 60), -20)),
+    *[
+        (
+            f"steady beeping, {n} beeps {on}/{off} s",
+            "",
+            gain(beeps(2900, n, on, off, pause, 120), -20) + noise(120, -70),
+        )
+        for n, on, off, pause in (
+            (7, 0.3, 0.6, 5),
+            (8, 0.3, 0.8, 3),
+            (7, 0.4, 0.5, 3),
+            (1, 0.3, 0, 0.6),
+        )
+    ],
+    ("real recording: cricket at 2.1 kHz", "", clip("cricket.wav")),
     ("quiet room", "", noise(60, -65)),
     ("loud hiss", "", noise(60, -20)),
     ("talking", "", speech(1200, -15)),

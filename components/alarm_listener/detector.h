@@ -59,6 +59,11 @@ class Detector {
   // suits every room (echo fills gaps, reflections dent beeps), so try three.
   static constexpr int DROPS = 3;
   static constexpr float DROP_DB[DROPS] = {5.0f, 9.0f, 15.0f};
+  static constexpr float LEAK = 4.0f;  // 6 dB
+  // Pitches checked on each side for a louder one. Steady-pitch alarms are near
+  // 3 kHz, so following 2.4-3.7 kHz is enough and leaves room for that check at
+  // both ends. Without it, a 2.1 kHz cricket was once reported as CO.
+  static constexpr int SIDE = 5;
   static float bin_hz_(int b) { return 2125.0f + 62.5f * b; }
 
   // Each pitch is followed on its own, so two alarms sounding out of step
@@ -86,8 +91,13 @@ class Detector {
     const float median_db = db_(sorted[BINS / 2]);
     const int top = std::max_element(power, power + BINS) - power;
 
-    for (int b = 1; b < BINS - 1; b++) {
-      const float db = db_(std::max(power[b], std::max(power[b - 1], power[b + 1])));
+    for (int b = SIDE; b < BINS - SIDE; b++) {
+      const float near = std::max(power[b], std::max(power[b - 1], power[b + 1]));
+      // A loud beep leaks faintly into the pitches beside it. Followed on their
+      // own, those come and go at random, and steady beeping can then look like
+      // groups of three. So skip a pitch that has a much louder one close by.
+      const bool leak = *std::max_element(power + b - SIDE, power + b + SIDE + 1) > near * LEAK;
+      const float db = leak ? -120.0f : db_(near);
       for (int d = 0; d < DROPS; d++) update_(tracks_[d][b], b, b == top, db, median_db, DROP_DB[d]);
     }
 
