@@ -1,0 +1,65 @@
+# ESPHome
+secrets.yaml
+.esphome/
+
+# ---- Universal -----------------------------------------------------------
+# Secrets: belt and braces. The hooks scan for leaked credentials, but the
+# cheapest leak to prevent is the file git never tracked in the first place.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/testdata/**/*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*.kdbx
+secrets.y*ml
+!secrets.example.y*ml
+credentials.json
+service-account*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.fleet/
+
+# Logs and scratch
+*.log
+tmp/
+.tmp/
+.cache/
+
+# ---- Python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/

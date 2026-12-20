@@ -1,0 +1,34 @@
+# Standalone ruff config. If the repo has a pyproject.toml, move these under a
+# [tool.ruff] table there instead and delete this file - one config file beats
+# two places to look.
+
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = [
+  "E", "W",   # pycodestyle
+  "F",        # pyflakes
+  "I",        # isort - import ordering
+  "UP",       # pyupgrade - modern syntax
+  "B",        # bugbear - real bug patterns, not style
+  "S",        # flake8-bandit - security
+  "C4",       # comprehensions
+  "SIM",      # simplify
+  "RUF",      # ruff's own
+]
+ignore = [
+  "E501",   # line length is handled by the formatter
+]
+
+[lint.per-file-ignores]
+# Asserts and hardcoded test credentials are fine in tests.
+"tests/**/*.py" = ["S101", "S105", "S106", "S603", "S607"]
+"**/conftest.py" = ["S101"]
+
+[lint.isort]
+known-first-party = []
+
+[format]
+quote-style = "double"
+docstring-code-format = true
