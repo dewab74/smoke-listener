@@ -23,6 +23,10 @@ fit = 0.25;         // gap between printed parts
 wire_room = 25.5;   // header strip 2.5 + Dupont plug 14 + 9 for the wire to bend
 usb_gap = 1.0;      // lifts the board so a thick USB plug clears the wall
 slide = 1.5;        // how far the plate slides to lock
+insert_hole = 4.0;  // for M3 heat-set inserts; use the size the maker gives
+                    // (4.0 suits 4.6 mm wide ones; 2.6 = screw straight into plastic)
+insert_deep = 9;    // insert plus room for the end of the screw
+post_d = 8;
 antenna_hole = 0;   // set to 6.5 to fit the external antenna
 
 $fn = $preview ? 32 : 72;
@@ -69,7 +73,7 @@ module shell() {
         union() {
           // Screw posts, tied into the corners.
           for (s = [-1, 1]) hull() {
-            translate([s * screw_x, screw_y, wall]) cylinder(d = 6.4, h = front_z - wall + eps);
+            translate([s * screw_x, screw_y, wall]) cylinder(d = post_d, h = front_z - wall + eps);
             translate([s * half_w, length, wall]) cylinder(d = 2, h = front_z - wall + eps);
           }
           // Ribs that stop the board lifting off the plate.
@@ -106,7 +110,10 @@ module shell() {
     // Air slots.
     for (s = [-1, 1], i = [0:5])
       translate([s * (half_w + wall / 2), 14 + i * 5.5, 13]) cube([2 * wall, 2, 11], center = true);
-    for (s = [-1, 1]) translate([s * screw_x, screw_y, wall - eps]) cylinder(d = 2.6, h = 12);
+    for (s = [-1, 1]) translate([s * screw_x, screw_y, wall - eps]) {
+      cylinder(d = insert_hole, h = insert_deep + eps);
+      cylinder(d1 = insert_hole + 0.8, d2 = insert_hole, h = 0.6);  // helps it start straight
+    }
     if (antenna_hole > 0)
       translate([half_w - eps - 1, mic_y - 6, 12]) rotate([0, 90, 0]) cylinder(d = antenna_hole, h = 10);
   }
@@ -147,6 +154,12 @@ module fit_test() {
   intersection() {
     translate([0, 0, height]) rotate([0, 180, 0]) shell();
     translate([-50, mic_y - 10, -1]) cube([100, 60, 9]);
+  }
+  // A screw post to practise fitting an insert.
+  translate([0, 27, 0]) difference() {
+    cylinder(d = post_d, h = insert_deep + 1);
+    translate([0, 0, 1]) cylinder(d = insert_hole, h = insert_deep + eps);
+    translate([0, 0, insert_deep + 0.4]) cylinder(d1 = insert_hole, d2 = insert_hole + 0.8, h = 0.6 + eps);
   }
   translate([0, 30, 0]) difference() {
     translate([-half_w - 1, 0, 0]) cube([2 * half_w + 2, 14, 2.4]);

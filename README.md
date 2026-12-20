@@ -49,15 +49,20 @@ assembled yet, so expect to adjust something.
 - INMP441 microphone, the round 14 mm board
 - Six female-to-female Dupont wires, 20 cm (10 cm is too short for the L/R wire)
 - Two M3 x 10 countersunk screws
+- Two M3 heat-set brass inserts, about 4.6 mm wide and up to 6 mm long
 - One wall screw with a head up to 7.5 mm wide
 - USB-C cable and a phone charger
 - Soldering iron and hot glue
 
-### 1. Print the case
+### 1. Print the case and fit the inserts
 
-Print `case/stl/fit-test.stl` first. It takes 15 minutes and checks the two sizes
-that matter. Then print `shell.stl` and `plate.stl`. Settings, times and how to
-change the sizes are in [case/README.md](case/README.md).
+Print `case/stl/fit-test.stl` first. It takes 17 minutes, checks the two sizes
+that matter and has a post for practising a brass insert. Then print `shell.stl`
+and `plate.stl`. Settings, times and how to change the sizes are in
+[case/README.md](case/README.md).
+
+Then melt the two brass inserts into the shell's screw posts, as described in
+[Brass inserts](case/README.md#brass-inserts).
 
 ### 2. Solder the microphone
 
