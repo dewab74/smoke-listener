@@ -20,15 +20,24 @@ CONF_SMOKE = "smoke"
 CONF_CO = "carbon_monoxide"
 CONF_MIC_PROBLEM = "microphone_problem"
 CONF_LEVEL = "level"
+CONF_DATA_PIN = "microphone_data_pin"
 
 ns = cg.esphome_ns.namespace("alarm_listener")
 AlarmListener = ns.class_("AlarmListener", cg.Component)
+
+
+def _shared_pin(value):
+    """A pin the microphone already owns. ESPHome's own check rejects a second use."""
+    return cv.int_range(min=0, max=48)(str(value).upper().removeprefix("GPIO"))
+
 
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(AlarmListener),
             cv.Required(CONF_MICROPHONE): microphone.microphone_source_schema(),
+            # Required on purpose: a loose data wire can otherwise look like a live microphone.
+            cv.Required(CONF_DATA_PIN): _shared_pin,
             cv.Required(CONF_SMOKE): binary_sensor.binary_sensor_schema(
                 device_class=DEVICE_CLASS_SMOKE
             ),
@@ -74,6 +83,7 @@ async def to_code(config):
             await microphone.microphone_source_to_code(config[CONF_MICROPHONE])
         )
     )
+    cg.add(var.set_data_pin(config[CONF_DATA_PIN]))
     cg.add(var.set_smoke(await binary_sensor.new_binary_sensor(config[CONF_SMOKE])))
     cg.add(var.set_co(await binary_sensor.new_binary_sensor(config[CONF_CO])))
     cg.add(var.set_problem(await binary_sensor.new_binary_sensor(config[CONF_MIC_PROBLEM])))

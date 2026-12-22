@@ -1,5 +1,7 @@
 #include "alarm_listener.h"
 
+#include <driver/gpio.h>
+
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
@@ -11,7 +13,8 @@ static constexpr uint32_t SILENT_MIC_MS = 15000;
 void AlarmListener::setup() {
   smoke_->publish_initial_state(false);
   co_->publish_initial_state(false);
-  live_ms_ = millis();
+  started_ms_ = millis();
+  live_ms_ = started_ms_;
   mic_->add_data_callback([this](const microphone::AudioCapture& capture) { this->on_audio_(capture.data); });
   mic_->start();
 }
@@ -43,6 +46,11 @@ void AlarmListener::loop() {
   if (now - checked_ms_ < 250) return;
   checked_ms_ = now;
 
+  // Hold the data wire low when nothing drives it. Left floating, it picks up
+  // enough noise to look like a live microphone. Seen on real hardware. Repeated
+  // because the audio driver sets the pin up again whenever it restarts.
+  gpio_set_pull_mode(static_cast<gpio_num_t>(data_pin_), GPIO_PULLDOWN_ONLY);
+
   if (smoke_->state != smoke_now_) {
     ESP_LOGW(TAG, "Smoke alarm pattern %s", smoke_now_ ? "HEARD" : "stopped");
     smoke_->publish_state(smoke_now_);
@@ -53,8 +61,12 @@ void AlarmListener::loop() {
   }
   // Read before taking the time, so a callback in between cannot look like the future.
   const uint32_t live = live_ms_;
-  const bool problem = millis() - live > SILENT_MIC_MS;
-  if (!problem_->has_state() || problem_->state != problem) {
+  const uint32_t quiet = millis() - live;
+  const bool problem = quiet > SILENT_MIC_MS;
+  // After a restart, say nothing until the microphone has been checked. Reporting
+  // OK first would hide a dead one, and noise at power-on is not proof of life.
+  const bool proven = now - started_ms_ > SILENT_MIC_MS && quiet < 1000;
+  if (problem_->has_state() ? problem_->state != problem : problem || proven) {
     if (problem) ESP_LOGE(TAG, "No live audio from the microphone; check its wiring");
     problem_->publish_state(problem);
   }

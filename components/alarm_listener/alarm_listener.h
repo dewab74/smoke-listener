@@ -13,6 +13,7 @@ namespace esphome::alarm_listener {
 class AlarmListener : public Component {
  public:
   void set_microphone_source(microphone::MicrophoneSource* mic) { mic_ = mic; }
+  void set_data_pin(int pin) { data_pin_ = pin; }
   void set_smoke(binary_sensor::BinarySensor* s) { smoke_ = s; }
   void set_co(binary_sensor::BinarySensor* s) { co_ = s; }
   void set_problem(binary_sensor::BinarySensor* s) { problem_ = s; }
@@ -28,6 +29,7 @@ class AlarmListener : public Component {
   void on_audio_(std::span<const uint8_t> data);
 
   microphone::MicrophoneSource* mic_{nullptr};
+  int data_pin_{-1};
   binary_sensor::BinarySensor *smoke_{nullptr}, *co_{nullptr}, *problem_{nullptr};
   sensor::Sensor *frequency_{nullptr}, *level_{nullptr};
 
@@ -36,7 +38,7 @@ class AlarmListener : public Component {
   std::atomic<bool> smoke_now_{false}, co_now_{false};
   std::atomic<float> hz_{0}, db_{0};
   std::atomic<uint32_t> live_ms_{0}, last_beep_ms_{0};
-  uint32_t seen_beeps_{0}, checked_ms_{0}, reported_beep_ms_{0};
+  uint32_t started_ms_{0}, seen_beeps_{0}, checked_ms_{0}, reported_beep_ms_{0};
 };
 
 }  // namespace esphome::alarm_listener
