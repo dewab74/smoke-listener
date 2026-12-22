@@ -170,36 +170,140 @@ module fit_test() {
   }
 }
 
-/* ---- Stand-in parts, for checking the fit and for pictures ---- */
+/* ---- Stand-in parts, for checking the fit and for pictures ----
+   Drawn from photos of the real boards. The sides of the fit (outline, USB ports,
+   metal can, header strips, plugs) use the sizes above; the small parts are only
+   placed by eye. Each `piece` is one colour. */
+left_pins = ["3V3", "3V3", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46", "9",
+             "10", "11", "12", "13", "14", "5Vin", "GND"];
+right_pins = ["GND", "TX", "RX", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0", "45",
+              "48", "47", "21", "20", "19", "GND", "GND"];
+ink = 0.06;  // thickness of printed lettering
+
+function pin_y(n) = 56.6 - 2.54 * n + 1.25;  // n = 1 is at the antenna end
+
+module block(x, y, w, l, h) translate([x - w / 2, y - l / 2, pcb_t]) cube([w, l, h]);
+
+module label(words, size, turn = 0)
+  linear_extrude(ink) rotate(turn) text(words, size = size, font = "Helvetica:style=Bold", halign = "center", valign = "center");
+
+// One header block with its corners cut off, as on a strip that snaps apart.
+module header_block() translate([0, 0, -2.5]) linear_extrude(2.5)
+  polygon([[-1.25, -0.85], [-0.85, -1.27], [0.85, -1.27], [1.25, -0.85], [1.25, 0.85], [0.85, 1.27], [-0.85, 1.27], [-1.25, 0.85]]);
+
 module board(piece = "all") {
+  function is(name) = piece == "all" || piece == name;
   translate([0, pcb_y, pin_z]) rotate([0, 180, 0]) {
-    if (piece == "all" || piece == "pcb") translate([-pcb_w / 2, 0, 0]) cube([pcb_w, pcb_l, pcb_t]);
-    if (piece == "all" || piece == "metal") {
-      translate([-8, pcb_l - 19.5, pcb_t]) cube([16, 18, 3.1]);
-      for (s = [-1, 1]) translate([s * usb_pitch / 2 - 4.5, 0, pcb_t]) cube([9, 7.3, 3.2]);
-    }
-    if (piece == "all" || piece == "black") {
+    if (is("pcb")) {
+      translate([-pcb_w / 2, 0, 0]) cube([pcb_w, pcb_l, pcb_t]);
       translate([-9, pcb_l - 19.5, pcb_t]) cube([18, 19.5 + antenna, 0.8]);
-      for (s = [-1, 1]) translate([s * 12.7 - 1.27, 0.8, -2.5]) cube([2.54, 55.8, 2.5]);
+    }
+    if (is("metal")) {
+      // Metal can, with a corner missing for the antenna socket.
+      translate([-8, pcb_l - 19.5, pcb_t]) difference() {
+        cube([16, 18, 3.1]);
+        translate([10.6, 14.6, -1]) cube([10, 10, 10]);
+      }
+      for (s = [-1, 1]) translate([s * usb_pitch / 2 - 4.5, 0, pcb_t]) cube([9, 7.3, 3.2]);
+      for (y = [27.4, 32.9]) block(5.1, y, 4, 3.3, 1.4);  // BOOT and RST
+      block(-2.1, 28.3, 1.8, 3, 0.9);                     // regulator's tab
+      for (s = [-1, 1], n = [1:22]) translate([s * 12.7, pin_y(n), pcb_t]) cylinder(d1 = 1.7, d2 = 0.7, h = 1.2);  // solder
+    }
+    if (is("gold")) {
+      for (s = [-1, 1], n = [1:22]) translate([s * 12.7, pin_y(n), 0]) {
+        translate([-0.32, -0.32, -8.5]) cube([0.64, 0.64, 8.5]);
+      }
+      translate([5.9, 55.2, pcb_t + 0.8]) difference() {  // socket for an external antenna
+        cylinder(d = 2.2, h = 1.2);
+        translate([0, 0, 0.3]) cylinder(d = 1.5, h = 2);
+      }
+    }
+    if (is("yellow")) for (s = [-1, 1], n = [1:22]) translate([s * 12.7, pin_y(n), 0]) header_block();
+    if (is("black")) {
+      block(-4.9, 28.3, 3.5, 6.4, 1.6);                         // regulator
+      block(7.2, 13.5, 3.6, 3.6, 0.9);                          // USB serial chip
+      for (x = [-8.2, -5.5, -2.8]) block(x, 13.2, 1.4, 2.7, 1);
+      for (y = [27.4, 32.9]) translate([5.1, y, pcb_t + 1.4]) cylinder(d = 2, h = 0.6);
+      translate([0, 48, pcb_t + 3.1]) label("ESP32-S3-N16R8", 1.2);
       // Dupont plugs on 3V3 and GPIO4-6 (one row) and two GNDs (the other).
-      for (n = [1, 4, 5, 6]) translate([-13.95, 56.6 - 2.54 * n, -16.5]) cube([2.5, 2.5, 14]);
-      for (n = [1, 22]) translate([11.45, 56.6 - 2.54 * n, -16.5]) cube([2.5, 2.5, 14]);
+      for (n = [1, 4, 5, 6]) translate([-13.95, pin_y(n) - 1.25, -16.5]) cube([2.5, 2.5, 14]);
+      for (n = [1, 22]) translate([11.45, pin_y(n) - 1.25, -16.5]) cube([2.5, 2.5, 14]);
+    }
+    if (is("brown")) for (y = [23.1, 33.7]) block(-4.8, y, 3.6, 2.2, 1.6);
+    if (is("white")) {
+      block(-5.6, 17.8, 5, 5, 1.6);                             // colour LED
+      for (x = [3.1, 5.8, 8.4]) block(x, 19.2, 1.2, 2.4, 0.7);  // small LEDs
+      // Lettering on the parts side.
+      translate([0, 0, pcb_t]) {
+        for (n = [1:22]) {
+          translate([-11.25, pin_y(n), 0]) label(left_pins[n - 1], 0.8, -90);
+          translate([11.25, pin_y(n), 0]) label(right_pins[n - 1], 0.8, -90);
+        }
+        translate([8.6, 32.9, 0]) label("RST", 1, -90);
+        translate([8.6, 27.4, 0]) label("BOOT", 1, -90);
+      }
+      // Lettering on the pin side.
+      rotate([0, 180, 0]) {
+        for (n = [1:22]) {
+          translate([10.4, pin_y(n), 0]) label(left_pins[n - 1], 0.95, -90);
+          translate([-10.4, pin_y(n), 0]) label(right_pins[n - 1], 0.95, -90);
+        }
+        translate([0.8, 26.5, 0]) label("678AB", 1.7, -90);
+        translate([-1.8, 26.5, 0]) label("V6.0.1", 1.3, -90);
+        translate([1.4, 15.5, 0]) label("USB-OTG", 1.2, -90);
+        translate([-usb_pitch / 2, 4, 0]) label("COM", 1.4);
+        translate([usb_pitch / 2, 4, 0]) label("USB", 1.4);
+      }
     }
   }
 }
 
 module mic(piece = "all") {
-  translate([0, mic_y, front_z - mic_stand - mic_t]) {
-    if (piece == "all" || piece == "pcb") difference() {
-      translate([0, 0, 0.02]) cylinder(d = mic_d, h = mic_t - 0.04);
-      cylinder(d = 1, h = 10);
+  function is(name) = piece == "all" || piece == name;
+  // Turned so its two rows of pins run along the case. Lettering faces the front.
+  translate([0, mic_y, front_z - mic_stand - mic_t]) rotate(90) {
+    if (is("pcb")) difference() {
+      translate([0, 0, 0.02]) linear_extrude(mic_t - 0.04) difference() {
+        union() {
+          circle(d = mic_d - 0.4);
+          square([mic_d, 3.6], center = true);  // stubs left from snapping it off its sheet
+        }
+        for (s = [-1, 1]) translate([0, s * (mic_d / 2 - 0.1)]) circle(d = 1.9);
+      }
+      cylinder(d = 1, h = 10, center = true);
     }
-    if (piece == "all" || piece == "metal") {
-      translate([-2.4, -1.9, -1]) cube([4.7, 3.8, 1]);
-      for (s = [-1, 1], y = [-2.54, 0, 2.54]) translate([s * 3.81, y, mic_t - 0.1]) cylinder(d1 = 1.8, d2 = 0.8, h = 1.2);
+    if (is("metal")) translate([-1.9, -2.4, -1]) cube([3.8, 4.7, 1]);
+    if (is("solder")) for (s = [-1, 1], x = [-2.54, 0, 2.54])
+      translate([x, s * 3.81, mic_t - 0.1]) cylinder(d1 = 1.8, d2 = 0.8, h = 1.2);
+    if (is("gold")) {
+      for (s = [-1, 1], x = [-2.54, 0, 2.54]) translate([x, s * 3.81, 0]) {
+        translate([-0.32, -0.32, -8.5]) cube([0.64, 0.64, 8.5]);
+      }
+      translate([0, 0, mic_t - 0.02]) linear_extrude(ink) {
+        difference() { circle(d = 1.6); circle(d = 1); }
+        difference() {  // bare copper round the edge, broken at the notches
+          circle(d = 12.9);
+          circle(d = 11.5);
+          square([2.8, 20], center = true);
+        }
+      }
     }
-    if (piece == "all" || piece == "black")
-      for (s = [-1, 1]) translate([s * 3.81 - 1.25, -3.8, -16.5]) cube([2.5, 7.6, 16.4]);
+    if (is("yellow")) for (s = [-1, 1], x = [-2.54, 0, 2.54]) translate([x, s * 3.81, 0]) rotate(90) header_block();
+    if (is("black")) {
+      for (s = [-1, 1]) translate([-3.8, s * 3.81 - 1.25, -16.5]) cube([7.6, 2.5, 14]);
+      translate([0, 0, 0.02]) cylinder(d = 0.96, h = 0.2);  // the dark inside of the sound hole
+    }
+    if (is("white")) translate([0, 0, mic_t - 0.02]) {
+      for (i = [0:2]) {
+        translate([(i - 1) * 2.54, 2, 0]) label(["GND", "VDD", "SD"][i], 0.75, 180);
+        translate([(i - 1) * 2.54, -2, 0]) label(["L/R", "WS", "SCK"][i], 0.75);
+      }
+      linear_extrude(ink) {  // little microphone beside the sound hole
+        hull() for (x = [1.6, 2.5]) translate([x, 0]) circle(d = 1);
+        translate([3.2, 0]) square([0.8, 0.2], center = true);
+        translate([3.6, 0]) square([0.2, 1], center = true);
+      }
+    }
   }
 }
 

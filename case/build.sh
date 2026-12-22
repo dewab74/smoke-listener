@@ -18,9 +18,10 @@ make_stl stl/plate.stl -D 'part="plate"'
 make_stl stl/fit-test.stl -D 'part="fit_test"'
 
 for part in shell plate screws; do make_stl "$tmp/$part.stl" -D "part=\"$part\""; done
-for part in board mic; do
-  for piece in pcb metal black; do
-    make_stl "$tmp/$part-$piece.stl" -D "part=\"$part\"" -D "piece=\"$piece\""
-  done
+for piece in pcb metal gold yellow black brown white; do
+  make_stl "$tmp/board-$piece.stl" -D 'part="board"' -D "piece=\"$piece\""
+done
+for piece in pcb metal solder gold yellow black white; do
+  make_stl "$tmp/mic-$piece.stl" -D 'part="mic"' -D "piece=\"$piece\""
 done
 uv run --quiet render.py "$tmp" renders

@@ -2,17 +2,18 @@
 <rect x="0" y="0" width="900" height="1010" rx="12" fill="#ffffff" />
 <text x="450" y="40" font-size="26" text-anchor="middle" fill="#1d2329" font-weight="bold">In the case: pins facing you</text>
 <text x="450" y="66" font-size="16" text-anchor="middle" fill="#5a6570" font-weight="normal">Board lying in the back plate, microphone in the shell</text>
-<circle cx="450" cy="160" r="72" fill="#1f6b46"/>
+<circle cx="450" cy="160" r="72" fill="#2a2140"/>
 <text x="450" y="130" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold">INMP441</text>
 <rect x="426" y="142" width="48" height="36" rx="4" fill="#d6b45c" />
 <text x="450" y="204" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="normal">metal can</text>
-<rect x="280" y="240" width="340" height="34" rx="4" fill="#1f6b46" />
+<rect x="280" y="240" width="340" height="34" rx="4" fill="#2a2140" />
 <rect x="380" y="338" width="140" height="60" rx="4" fill="#3b4148" />
 <rect x="388" y="902" width="50" height="40" rx="4" fill="#c9ccd0" />
 <rect x="462" y="902" width="50" height="40" rx="4" fill="#c9ccd0" />
 <rect x="320" y="376" width="260" height="552" rx="8" fill="#23262b" />
 <text x="450" y="630" font-size="18" text-anchor="middle" fill="#aeb6be" font-weight="normal">underside</text>
-<text x="450" y="966" font-size="15" text-anchor="middle" fill="#5a6570" font-weight="normal">USB ports</text>
+<text x="487" y="962" font-size="15" text-anchor="middle" fill="#5a6570" font-weight="normal">USB</text>
+<text x="413" y="962" font-size="15" text-anchor="middle" fill="#5a6570" font-weight="normal">COM</text>
 <text x="450" y="362" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="normal">antenna</text>
 <rect x="559" y="393" width="14" height="14" rx="2" fill="#f2d15c" />
 <text x="552" y="405" font-size="13" text-anchor="end" fill="#ffffff" font-weight="bold">3V3</text>
@@ -55,7 +56,7 @@
 <rect x="559" y="849" width="14" height="14" rx="2" fill="#6b727a" />
 <text x="552" y="861" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">14</text>
 <rect x="559" y="873" width="14" height="14" rx="2" fill="#6b727a" />
-<text x="552" y="885" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">5V</text>
+<text x="552" y="885" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">5Vin</text>
 <rect x="559" y="897" width="14" height="14" rx="2" fill="#6b727a" />
 <text x="552" y="909" font-size="13" text-anchor="end" fill="#8d969f" font-weight="normal">GND</text>
 <rect x="327" y="393" width="14" height="14" rx="2" fill="#f2d15c" />

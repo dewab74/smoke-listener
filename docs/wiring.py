@@ -1,6 +1,7 @@
 """Draws the diagrams in this folder. Run: python3 docs/wiring.py
 
-Pin order is Espressif's ESP32-S3-DevKitC-1 v1.1 guide, headers J1 and J3.
+Pin order is Espressif's ESP32-S3-DevKitC-1 v1.1 guide, headers J1 and J3, and
+matches the labels on the board this was built with.
 """
 
 from pathlib import Path
@@ -27,7 +28,7 @@ LEFT = [
     "12",
     "13",
     "14",
-    "5V",
+    "5Vin",
     "GND",
 ]
 RIGHT = [
@@ -63,6 +64,7 @@ WIRES = [
     ("GND", "#222222", "black", RIGHT, 1, 4),
     ("L/R", "#8a5a3c", "brown", RIGHT, 22, 5),
 ]
+MIC = "#2a2140"  # colour of the microphone board
 WIDTH, HEIGHT, MID = 900, 1010, 450
 TOP, PITCH, HALF = 400, 24, 130  # first pin, pin spacing, half the board's width
 
@@ -107,7 +109,7 @@ def wiring(back):
     out = [text(MID, 40, title, 26, weight="bold"), text(MID, 66, note, 16, colour="#5a6570")]
 
     # Microphone, with its six pins drawn in a row so the wires don't cross.
-    out += [f'<circle cx="{MID}" cy="160" r="72" fill="#1f6b46"/>']
+    out += [f'<circle cx="{MID}" cy="160" r="72" fill="{MIC}"/>']
     out += [text(MID, 130, "INMP441", 17, colour="#ffffff", weight="bold")]
     if back:
         out += [
@@ -115,9 +117,11 @@ def wiring(back):
             text(MID, 204, "metal can", 13, colour="#ffffff"),
         ]
     else:
-        out += [f'<circle cx="{MID}" cy="160" r="5" fill="#0c2419"/>']
+        out += [
+            f'<circle cx="{MID}" cy="160" r="5" fill="#000000" stroke="#d6b45c" stroke-width="2"/>'
+        ]
         out += [text(MID, 188, "sound hole", 13, colour="#ffffff")]
-    out += [rect(MID - 170, 240, 340, 34, "#1f6b46")]
+    out += [rect(MID - 170, 240, 340, 34, MIC)]
 
     # Board.
     bottom = TOP + 21 * PITCH + 24
@@ -132,7 +136,10 @@ def wiring(back):
             rect(MID - 62, TOP - 10, 124, 130, "#c9ccd0"),
             text(MID, TOP + 60, "ESP32-S3", 18, weight="bold"),
         ]
-    out += [text(MID, bottom + 38, "USB ports", 15, colour="#5a6570")]
+    out += [
+        text(flip(MID + side * 37), bottom + 34, name, 15, colour="#5a6570")
+        for side, name in ((-1, "USB"), (1, "COM"))
+    ]
     out += [text(MID, TOP - 38, "antenna", 13, colour="#ffffff")]
 
     used = {(id(header), number) for _, _, _, header, number, _ in WIRES}
@@ -210,13 +217,13 @@ def solder():
         '<path d="M352 60 q28 14 56 0 M358 44 q22 12 44 0" fill="none" stroke="#2f6fd0" stroke-width="4"/>'
     ]
     out += [text(422, 62, "sound comes in here", 15, "start", "#2f6fd0", "bold")]
-    out += [rect(180, 160, 192, 22, "#1f6b46", 2), rect(388, 160, 192, 22, "#1f6b46", 2)]
+    out += [rect(180, 160, 192, 22, MIC, 2), rect(388, 160, 192, 22, MIC, 2)]
     out += ['<path d="M380 112 V158" stroke="#2f6fd0" stroke-width="4" stroke-dasharray="7 6"/>']
     out += [rect(330, 182, 100, 34, "#d6b45c"), text(380, 205, "metal can", 14)]
     for x in (245, 515):
         out += [rect(x - 5, 150, 10, 160, "#b9bcc0", 1)]
         out += [f'<path d="M{x - 18} 160 Q{x} 128 {x + 18} 160 Z" fill="#8f979f"/>']
-        out += [rect(x - 20, 182, 40, 28, "#15161a", 2), rect(x - 17, 232, 34, 112, "#15161a", 3)]
+        out += [rect(x - 20, 182, 40, 28, "#f2c81e", 2), rect(x - 17, 232, 34, 112, "#15161a", 3)]
     out += [text(170, 152, "solder on", 15, "end"), text(170, 170, "the blank side", 15, "end")]
     out += [
         text(595, 152, "keep solder and flux", 15, "start"),
