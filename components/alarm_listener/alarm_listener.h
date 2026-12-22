@@ -33,7 +33,8 @@ class AlarmListener : public Component {
   binary_sensor::BinarySensor *smoke_{nullptr}, *co_{nullptr}, *problem_{nullptr};
   sensor::Sensor *frequency_{nullptr}, *level_{nullptr};
 
-  Detector detector_;  // touched only by the microphone task
+  Detector detector_;                  // touched only by the microphone task
+  uint32_t flat_ms_{0}, heard_ms_{0};  // likewise, once it is running
   // Written by the microphone task, read by loop().
   std::atomic<bool> smoke_now_{false}, co_now_{false};
   std::atomic<float> hz_{0}, db_{0};

@@ -9,12 +9,15 @@ namespace esphome::alarm_listener {
 
 static const char* const TAG = "alarm_listener";
 static constexpr uint32_t SILENT_MIC_MS = 15000;
+static constexpr uint32_t STEADY_MIC_MS = 3000;
 
 void AlarmListener::setup() {
   smoke_->publish_initial_state(false);
   co_->publish_initial_state(false);
   started_ms_ = millis();
   live_ms_ = started_ms_;
+  flat_ms_ = started_ms_;
+  heard_ms_ = started_ms_;
   mic_->add_data_callback([this](const microphone::AudioCapture& capture) { this->on_audio_(capture.data); });
   mic_->start();
 }
@@ -23,13 +26,14 @@ void AlarmListener::on_audio_(std::span<const uint8_t> data) {
   const auto* pcm = reinterpret_cast<const int16_t*>(data.data());
   const size_t count = data.size() / sizeof(int16_t);
   // A working microphone always has some hiss. Unchanging samples mean a
-  // loose wire or dead part, even though audio still seems to arrive.
-  for (size_t i = 1; i < count; i++) {
-    if (pcm[i] != pcm[0]) {
-      live_ms_ = millis();
-      break;
-    }
-  }
+  // loose wire or dead part, even though audio still seems to arrive. The hiss
+  // must also be steady, because a loose wire can pick up a flicker of noise.
+  const uint32_t now = millis();
+  bool hiss = false;
+  for (size_t i = 1; i < count && !hiss; i++) hiss = pcm[i] != pcm[0];
+  if (!hiss || now - heard_ms_ > 1000) flat_ms_ = now;
+  heard_ms_ = now;
+  if (now - flat_ms_ >= STEADY_MIC_MS) live_ms_ = now;
   detector_.feed(pcm, count);
   smoke_now_ = detector_.smoke();
   co_now_ = detector_.co();
