@@ -4,4 +4,4 @@ substitutions:
   friendly_name: Upstairs Smoke Listener
 
 packages:
-  base: !include smoke-listener-base.yaml
+  base: !include common/smoke-listener-base.yaml
