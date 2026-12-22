@@ -164,6 +164,13 @@ Then press an alarm's test button nearby. "Last beep pitch" should change and
 drops out. They don't show that it can hear; only "Microphone" and a real alarm
 test do.
 
+"Status light" turns the board's colour LED on or off. It starts off and remembers your
+choice. Green is listening, red is a microphone problem and blue is an alarm heard.
+After a restart it is red, and "Microphone" shows Unknown, for about 15 seconds while
+the microphone is checked. The small power and USB LEDs are wired directly, so they
+can't be turned off. If the colour LED never lights, try `led_pin: GPIO38` under
+`substitutions` in that listener's config.
+
 ### 6. Put it in the case
 
 ![The parts pulled apart](case/renders/exploded.png)

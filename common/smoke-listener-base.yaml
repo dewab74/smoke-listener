@@ -7,6 +7,7 @@
 #                       SCK -> GPIO4   WS -> GPIO5   SD -> GPIO6
 # Audio is analysed on the board; none is recorded or sent.
 substitutions:
+  led_pin: GPIO48  # the board's colour LED; some copies use GPIO38
   mic_data_pin: GPIO6
 
 esphome:
@@ -58,10 +59,19 @@ alarm_listener:
   microphone_data_pin: ${mic_data_pin}  # held low so a loose wire is noticed
   smoke:
     name: Smoke alarm sounding
+    id: smoke_heard
+    on_state:
+      - script.execute: show_status
   carbon_monoxide:
     name: CO alarm sounding
+    id: co_heard
+    on_state:
+      - script.execute: show_status
   microphone_problem:
     name: Microphone
+    id: mic_problem
+    on_state:
+      - script.execute: show_status
   frequency:
     name: Last beep pitch
   level:
@@ -89,3 +99,47 @@ text_sensor:
   - platform: debug
     reset_reason:
       name: Last restart reason
+
+# The board's colour LED, off unless "Status light" is turned on in Home Assistant.
+# Green: listening. Red: microphone problem, or not checked yet after a restart.
+# Blue: alarm heard.
+# The small power and USB LEDs are wired directly and cannot be controlled.
+switch:
+  - platform: template
+    name: Status light
+    id: status_light
+    icon: mdi:led-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: show_status
+    on_turn_off:
+      - script.execute: show_status
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_led
+    internal: true
+    pin: ${led_pin}
+    num_leds: 1
+    chipset: WS2812
+    rgb_order: GRB
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+
+script:
+  - id: show_status
+    then:
+      - if:
+          condition:
+            switch.is_on: status_light
+          then:
+            - light.turn_on:
+                id: status_led
+                brightness: 15%
+                red: !lambda "return !id(smoke_heard).state && !id(co_heard).state && (!id(mic_problem).has_state() || id(mic_problem).state) ? 1.0f : 0.0f;"
+                green: !lambda "return !id(smoke_heard).state && !id(co_heard).state && id(mic_problem).has_state() && !id(mic_problem).state ? 1.0f : 0.0f;"
+                blue: !lambda "return id(smoke_heard).state || id(co_heard).state ? 1.0f : 0.0f;"
+          else:
+            - light.turn_off: status_led
