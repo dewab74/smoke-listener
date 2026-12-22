@@ -14,3 +14,13 @@ used to miss.
 [20161030_cold.cricket.71.wav](https://freesound.org/people/dobroide/sounds/367618/)
 by dobroide, [CC BY](https://creativecommons.org/licenses/by/4.0/), converted to
 16 kHz mono. It was once reported as a CO alarm.
+
+`xsense-sc07.wav`: 23 seconds of a real X-Sense SC07 with its test button held,
+recorded by the repo's owner. It plays two smoke patterns, two CO patterns, then
+one extra beep about a second after the last CO pattern.
+
+`xsense-sc07-hall.wav`: the same alarm from across the house through a closed door,
+recorded beside the listener, which reported both smoke and CO from that press.
+
+`kidde-i9040-hall.wav`: a Kidde i9040 heard the same way, recorded beside the
+listener. The button was pressed briefly twice, and each press played one pattern.

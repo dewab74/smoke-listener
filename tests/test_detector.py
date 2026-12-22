@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy.signal import fftconvolve, lfilter
@@ -97,13 +98,23 @@ def gain(x, db):
     return x * 10 ** (db / 20)
 
 
-def room(x, rt60):
+def room(x, rt60, echo=0.7):
+    """echo is how loud the echo is next to the sound itself: 0.7 is close to the
+    alarm, 2 is far away or round a corner, where most of what arrives is echo."""
     n = int(rt60 * FS)
     ir = rng.standard_normal(n) * 10 ** (-3 * np.arange(n) / n)
     ir /= np.sqrt((ir**2).sum())
-    ir *= 0.7
+    ir *= echo
     ir[0] = 1
     return fftconvolve(x, ir)[: len(x)]
+
+
+def closed_door(x):
+    """An alarm heard from the far side of a shut inside door: the room's echo, then
+    the door, which takes about 30 dB off a 3 kHz tone and more off anything higher.
+    An assumed door, not a measured one."""
+    b = 1 - np.exp(-2 * np.pi * 1000 / FS)
+    return gain(lfilter([b], [1, b - 1], room(x, 0.5)), -20)
 
 
 def noise(secs, db):
@@ -198,6 +209,18 @@ cases += [
         gain(np.r_[smoke(secs=8), co(secs=13), np.zeros(5 * FS)], -20) + noise(26, -65),
     ),
     ("real recording: two alarms, same pitch, out of step", "smoke", clip("two-alarms.wav")),
+    ("real recording: X-Sense SC07 test button", "smokeco", clip("xsense-sc07.wav")),
+    ("real recording: SC07 across the house", "smokeco", clip("xsense-sc07-hall.wav")),
+    # Each short press plays one pattern, 7.7 s apart, so it is not reported.
+    ("real recording: Kidde, two short presses", "", clip("kidde-i9040-hall.wav")),
+    (
+        "real recording: Kidde, repeating every 3.4 s",
+        "smoke",
+        np.r_[
+            np.zeros(6 * FS),
+            np.tile(clip("kidde-i9040-hall.wav")[int(4.7 * FS) : int(8.1 * FS)], 4),
+        ],
+    ),
     (
         "timer: 3 quarter-second beeps, short pause",
         "",
@@ -237,18 +260,139 @@ cases += [
     ("smoke test button, one pattern", "", gain(np.r_[smoke(secs=4), np.zeros(20 * FS)], -20)),
 ]
 
+# Added last, so the random noise in the cases above stays the same.
+for kind, alarm in (("smoke", smoke), ("CO", co)):
+    shut = closed_door(gain(alarm(), -20))
+    cases += [
+        (f"{kind} behind a closed door", kind.lower(), shut + noise(25, -65)),
+        (f"{kind} behind a closed door, TV on", kind.lower(), shut + speech(25, -35)),
+    ]
+
+# Echo and noise, in several made-up rooms each. Some of these are too blurred to
+# hear every time, so each has the number of rooms out of ROOMS it must be heard
+# in. A number below ROOMS is a known gap, not a pass mark to be proud of.
+ROOMS = 8
+KINDS = {
+    "smoke": ("smoke", lambda: smoke(rng.choice([2900, 3100, 3200, 3400]), 60)),
+    "CO": ("co", lambda: co(rng.choice([2900, 3100, 3200, 3400]), 60)),
+    "smoke, sweeping": ("smoke", lambda: sweeping(3, 0.5, 0.5, 1.5, 60, rng.choice([2, 7, 30]))),
+    "CO, sweeping": ("co", lambda: sweeping(4, 0.1, 0.1, 5, 60, rng.choice([2, 7, 30]))),
+    "smoke, warbling": ("smoke", lambda: recorded(3, 0.5, 0.5, 1.5, 60)),
+    "CO, warbling": ("co", lambda: recorded(4, 0.1, 0.1, 5, 60)),
+}
+PLACES = {
+    "in a room": (0.5, 0.7, lambda: noise(60, -65)),
+    "far down a hall": (0.8, 2, lambda: noise(60, -65)),
+    "in a bare, echoey room": (1.2, 2, lambda: noise(60, -65)),
+    "with a fan on": (0.5, 1, lambda: noise(60, -45)),
+    "with a shower on": (0.5, 1, lambda: noise(60, -35)),
+    "over talking": (0.5, 1, lambda: speech(60, -20)),
+    "over music": (0.5, 1, lambda: music(60, -30)),
+}
+# In the order of PLACES.
+NEEDED = {
+    "smoke": [8, 8, 8, 8, 8, 8, 8],
+    "CO": [8, 8, 8, 8, 8, 8, 8],
+    "smoke, sweeping": [8, 8, 8, 8, 8, 8, 7],
+    "CO, sweeping": [8, 8, 8, 8, 8, 8, 8],
+    "smoke, warbling": [8, 8, 8, 8, 1, 0, 2],
+    "CO, warbling": [8, 3, 1, 8, 3, 5, 0],
+}
+
+
+def level(x, db):
+    return gain(x / np.abs(x).max(), db)
+
+
+hard = [
+    (
+        f"{kind} {place}",
+        want,
+        NEEDED[kind][i],
+        [level(room(make(), rt60, echo), -25) + back() for _ in range(ROOMS)],
+    )
+    for kind, (want, make) in KINDS.items()
+    for i, (place, (rt60, echo, back)) in enumerate(PLACES.items())
+]
+
+# A combination alarm's test button plays each pattern only twice. From across the
+# house it is barely louder than the background, which once hid the CO part.
+for place, rt60, echo, need in (("same floor", 0.5, 0.7, 7), ("through a door", 0.7, 2, 4)):
+    button = [
+        np.r_[np.zeros(5 * FS), smoke(3125, 8), co(3125, 12.4), np.zeros(5 * FS)]
+        for _ in range(ROOMS)
+    ]
+    hard.append(
+        (
+            f"faint test button, {place}",
+            "smokeco",
+            need,
+            [level(room(x, rt60, echo), -55) + noise(len(x) / FS, -55)[: len(x)] for x in button],
+        )
+    )
+
+# The CO half of a real X-Sense test, heard from further away. It was missed twice
+# from across the house: echo fills the gaps, and one extra beep ends the test.
+sc07_co = np.r_[np.zeros(5 * FS), clip("xsense-sc07.wav")[11 * FS :], np.zeros(2 * FS)]
+for place, rt60, echo, db, need in (
+    ("same floor", 0.5, 0.7, -75, 8),
+    ("through a door", 0.7, 2, -75, 5),
+    ("through a door, some noise", 0.7, 2, -60, 5),
+):
+    hard.append(
+        (
+            f"real SC07 CO, {place}",
+            "co",
+            need,
+            [
+                level(room(sc07_co, rt60, echo), -50) + noise(len(sc07_co) / FS, db)
+                for _ in range(ROOMS)
+            ],
+        )
+    )
+
+# The same echo must not turn household sounds into alarms.
+for rt60 in (0.3, 0.8, 1.2):
+    for name, x in (
+        ("talking", speech(300, 0)),
+        ("music", music(300, 0)),
+        ("dryer: 5 half-second beeps", beeps(3000, 5, 0.5, 0.5, 5, 60)),
+        ("timer: steady beeping", beeps(3000, 1, 0.5, 0, 0.5, 60)),
+        ("timer: 4 quick beeps every second", beeps(3000, 4, 0.06, 0.06, 0.6, 60)),
+        ("pairs of beeps", beeps(3000, 2, 0.3, 0.2, 1.8, 60)),
+        ("8 beeps", beeps(3000, 8, 0.1, 0.9, 3, 60)),
+        (
+            "microwave: 3 long beeps, once",
+            np.r_[beeps(2900, 3, 0.5, 0.5, 99, 5), np.zeros(20 * FS)],
+        ),
+    ):
+        x = level(room(x, rt60, 1.4), -15)
+        cases.append((f"{name}, {rt60} s echo", "", x + noise(len(x) / FS, -65)))
+
 with tempfile.TemporaryDirectory() as tmp:
     binary = f"{tmp}/run"
     subprocess.run(
         ["c++", "-std=c++17", "-O2", "-Wall", str(HERE / "run.cpp"), "-o", binary], check=True
     )
     bad = 0
-    for name, want, x in cases:
-        got, when, extra = run(binary, x)
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda case: run(binary, case[2]), cases))
+        heard = [list(pool.map(lambda x: run(binary, x)[0], h[3])) for h in hard]
+    for (name, want, _), (got, when, extra) in zip(cases, results, strict=True):
         ok = got == want
         bad += not ok
         print(
             f"{'ok  ' if ok else 'FAIL'} {name:46} got={got or 'nothing':9} {f'after {when - 1:.1f}s' if got else '':13} {extra}"
         )
-print(f"{len(cases) + 8 - bad}/{len(cases) + 8} passed")
+    for (name, want, need, _), got in zip(hard, heard, strict=True):
+        right = got.count(want)
+        wrong = [g for g in got if g not in want]
+        ok = right >= need and not wrong
+        bad += not ok
+        gap = f", known gap: {ROOMS - need} may be missed" if need < ROOMS else ""
+        print(
+            f"{'ok  ' if ok else 'FAIL'} {name:46} heard in {right} of {ROOMS} rooms{gap} {wrong or ''}"
+        )
+total = len(cases) + len(hard)
+print(f"{total - bad}/{total} passed")
 sys.exit(bool(bad))
