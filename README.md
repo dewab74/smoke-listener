@@ -3,9 +3,9 @@
 An ESP32-S3 and an INMP441 microphone that listen for the smoke and CO alarms
 already in the house (First Alert, X-Sense, Kidde) and tell Home Assistant.
 
-**Status: not yet run on hardware.** Tested on simulated alarms and on real horn
-sounds replayed in the standard patterns, never on a real alarm's own pattern. It is
-a backup to the alarms and never a replacement for them.
+**Status: preliminary.** It runs on a real board and has been tested on simulated
+alarms, recordings and real alarms (a Kidde S9440 and an X-Sense SC07). It is a
+backup to the alarms and never a replacement for them.
 
 ## How it decides
 
@@ -40,8 +40,8 @@ is recorded or sent. "Microphone" turns to a problem if the microphone goes dead
 
 The USB ports sit right at the back, so the cable hangs flat against the wall.
 
-These are renders. The case has not been printed and the parts have not been
-assembled yet, so expect to adjust something.
+These are renders. The case has been printed but its design still needs some
+refinement, so expect to adjust something.
 
 ### Parts
 
