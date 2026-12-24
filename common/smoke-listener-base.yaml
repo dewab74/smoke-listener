@@ -143,3 +143,9 @@ script:
                 blue: !lambda "return id(smoke_heard).state || id(co_heard).state ? 1.0f : 0.0f;"
           else:
             - light.turn_off: status_led
+
+# The LED keeps the last colour it was sent, even a garbled one, so send it again often.
+interval:
+  - interval: 5s
+    then:
+      - lambda: static_cast<light::AddressableLight *>(id(status_led).get_output())->schedule_show();
