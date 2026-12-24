@@ -4,9 +4,9 @@ Two printed pieces, 38 x 88 x 36 mm. It hangs on one wall screw with the
 microphone at the top. The USB ports are at the bottom, right at the back, so the
 cable hangs flat against the wall. USB plugs up to about 10 mm thick fit.
 
-**Not printed yet.** It was checked on a computer: the parts don't overlap, it
-closes without anything catching, and it slices for a Creality K2 with no
-supports. The board sizes come from shop listings, so print the fit test first.
+Printed twice in PLA on a Creality K2, with no supports, and both are in use. The
+board, microphone and M3x4x4.2 inserts all fit. Boards from other sellers can differ,
+so print the fit test first.
 
 | Front | Back |
 | --- | --- |

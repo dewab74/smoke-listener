@@ -3,9 +3,9 @@
 An ESP32-S3 and an INMP441 microphone that listen for the smoke and CO alarms
 already in the house (First Alert, X-Sense, Kidde) and tell Home Assistant.
 
-**Status: preliminary.** It runs on a real board and has been tested on simulated
-alarms, recordings and real alarms (a Kidde S9440 and an X-Sense SC07). It is a
-backup to the alarms and never a replacement for them.
+**Status: working, still being tested.** Two listeners are running, one on each
+floor, and have heard four real alarms (see [Tested so far](#tested-so-far)). They
+are a backup to the alarms and never a replacement for them.
 
 ## How it decides
 
@@ -16,11 +16,12 @@ It follows tones from about 2.1 to 4 kHz and checks the rhythm, not the brand:
 | Smoke | 3 half-second beeps, 1.5 s of quiet | 2 patterns, about 7 s | 30 s |
 | CO | 4 quick beeps, about 5 s of quiet | 2 patterns, about 7 s | 90 s |
 
-What the makers document:
+What the makers document, and what was measured here:
 
 | Brand | Tone | Source |
 | --- | --- | --- |
 | First Alert | About 3,100 Hz; some models sweep 2,200 to 3,400 Hz | BRK support page; SC7010B manual |
+| First Alert, measured here | Onelink 1042136: 2,475 Hz; SMCO210V: 2,625 Hz | [Recordings](tests/audio/README.md) |
 | X-Sense | 3.2 kHz, give or take 0.3 | XS01-WR and SC06-W manuals |
 | Kidde | Not published; about 3,100 Hz measured by others | electrical-forensics.com |
 
@@ -40,8 +41,8 @@ is recorded or sent. "Microphone" turns to a problem if the microphone goes dead
 
 The USB ports sit right at the back, so the cable hangs flat against the wall.
 
-These are renders. The case has been printed but its design still needs some
-refinement, so expect to adjust something.
+These are renders. The case has been printed twice in PLA and both are in use. Boards
+and microphones differ between sellers, so print the fit test first.
 
 ### Parts
 
@@ -218,6 +219,26 @@ uv run --with numpy --with scipy tests/test_detector.py
 ```
 
 After changing the wiring, run `python3 docs/wiring.py` to redraw the diagrams.
+
+## Tested so far
+
+Real alarms, using their test buttons, up to December 24, 2026:
+
+| Alarm | Smoke | CO | Heard by |
+| --- | --- | --- | --- |
+| X-Sense SC07 | Yes | Yes | Upstairs |
+| Kidde i9040 | Yes | Not tested | Upstairs |
+| First Alert Onelink 1042136 | Yes | Yes | Both floors |
+| First Alert SMCO210V | Yes | Not tested | Both floors |
+
+The X-Sense and Kidde were also heard through a closed door. Known limits:
+
+- A quick press on the Kidde plays one pattern, which is not enough to be reported.
+  Hold the button.
+- Faint CO beeps in a room with a lot of echo can be missed. In simulated rooms the
+  Onelink's were missed in 2 of 8.
+- Not tested yet: the X-Sense and Kidde from downstairs, and the Kidde held down on
+  the current software.
 
 ## Before relying on it
 
