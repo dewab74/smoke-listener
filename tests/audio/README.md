@@ -24,3 +24,10 @@ recorded beside the listener, which reported both smoke and CO from that press.
 
 `kidde-i9040-hall.wav`: a Kidde i9040 heard the same way, recorded beside the
 listener. The button was pressed briefly twice, and each press played one pattern.
+
+`onelink-smoke.wav`, `onelink-co.wav`: one press of the test button on a First Alert
+Onelink 1042136, recorded by the repo's owner and cut to the beeps: two smoke patterns,
+then two CO patterns. The horn is steady at 2475 Hz. Both listeners reported both.
+
+`smco210v-smoke.wav`: the smoke half of a First Alert SMCO210V test, recorded and cut
+the same way, about 2625 Hz. Both listeners reported it. Its CO sound is not recorded.

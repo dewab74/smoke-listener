@@ -211,6 +211,9 @@ cases += [
     ("real recording: two alarms, same pitch, out of step", "smoke", clip("two-alarms.wav")),
     ("real recording: X-Sense SC07 test button", "smokeco", clip("xsense-sc07.wav")),
     ("real recording: SC07 across the house", "smokeco", clip("xsense-sc07-hall.wav")),
+    ("real recording: Onelink, smoke", "smoke", clip("onelink-smoke.wav")),
+    ("real recording: Onelink, CO", "co", clip("onelink-co.wav")),
+    ("real recording: SMCO210V, smoke", "smoke", clip("smco210v-smoke.wav")),
     # Each short press plays one pattern, 7.7 s apart, so it is not reported.
     ("real recording: Kidde, two short presses", "", clip("kidde-i9040-hall.wav")),
     (
@@ -368,6 +371,25 @@ for rt60 in (0.3, 0.8, 1.2):
     ):
         x = level(room(x, rt60, 1.4), -15)
         cases.append((f"{name}, {rt60} s echo", "", x + noise(len(x) / FS, -65)))
+
+# Low-pitched First Alert horns (2475 and 2625 Hz), heard from further away.
+for name, want, needs in (
+    ("onelink-smoke", "smoke", (8, 8, 6)),
+    ("onelink-co", "co", (8, 5, 3)),  # only two CO patterns, so one lost to echo is a miss
+    ("smco210v-smoke", "smoke", (8, 8, 6)),
+):
+    x = np.r_[np.zeros(5 * FS), clip(f"{name}.wav"), np.zeros(2 * FS)]
+    for (place, rt60, echo, db), need in zip(
+        (
+            ("same floor", 0.5, 0.7, -75),
+            ("through a door", 0.7, 2, -75),
+            ("through a door, some noise", 0.7, 2, -60),
+        ),
+        needs,
+        strict=True,
+    ):
+        far = [level(room(x, rt60, echo), -50) + noise(len(x) / FS, db) for _ in range(ROOMS)]
+        hard.append((f"real {name}, {place}", want, need, far))
 
 with tempfile.TemporaryDirectory() as tmp:
     binary = f"{tmp}/run"
