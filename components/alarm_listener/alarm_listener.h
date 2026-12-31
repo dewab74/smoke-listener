@@ -37,9 +37,12 @@ class AlarmListener : public Component {
   uint32_t flat_ms_{0}, heard_ms_{0};  // likewise, once it is running
   // Written by the microphone task, read by loop().
   std::atomic<bool> smoke_now_{false}, co_now_{false};
-  std::atomic<float> hz_{0}, db_{0};
+  std::atomic<float> hz_{0}, db_{0}, hiss_{0};
+  std::atomic<bool> had_quiet_{false};
+  std::atomic<uint32_t> loud_seconds_{0};
   std::atomic<uint32_t> live_ms_{0}, last_beep_ms_{0};
-  uint32_t started_ms_{0}, seen_beeps_{0}, checked_ms_{0}, reported_beep_ms_{0};
+  uint32_t started_ms_{0}, seen_beeps_{0}, checked_ms_{0}, reported_beep_ms_{0}, logged_hiss_ms_{0};
+  float quietest_{0};
 };
 
 }  // namespace esphome::alarm_listener

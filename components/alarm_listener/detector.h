@@ -34,7 +34,16 @@ class Detector {
   uint32_t smoke_hold_ms = 30000;
   uint32_t co_hold_ms = 90000;  // some alarms drop to one CO pattern a minute
 
+  // A failing microphone can put out loud static that drowns every alarm. Real
+  // rooms have quiet moments, static does not. Measured around 6 kHz, where rooms
+  // are quietest: a bad INMP441 never fell below -47 dB, a good one rested at -69.
+  float static_db = -58.0f;
+
   Detector() {
+    const float w = 2.0f * PI_F * 6000.0f / RATE, a = sinf(w) / 2.0f;
+    hiss_gain_ = a / (1.0f + a);
+    hiss_a1_ = -2.0f * cosf(w) / (1.0f + a);
+    hiss_a2_ = (1.0f - a) / (1.0f + a);
     for (int i = 0; i < FRAME; i++) window_[i] = 0.5f - 0.5f * cosf(2.0f * PI_F * i / (FRAME - 1));
     for (int b = 0; b < BINS; b++) coeff_[b] = 2.0f * cosf(2.0f * PI_F * bin_hz_(b) / RATE);
     for (int r = 0; r < REFS; r++) ref_coeff_[r] = 2.0f * cosf(2.0f * PI_F * (1000.0f + 100.0f * r) / RATE);
@@ -43,6 +52,7 @@ class Detector {
   void feed(const int16_t* pcm, size_t count) {
     for (size_t i = 0; i < count; i++) {
       frame_[fill_++] = pcm[i] / 32768.0f;
+      follow_hiss_(pcm[i] / 32768.0f);
       if (fill_ == FRAME) {
         fill_ = 0;
         process_frame_();
@@ -55,6 +65,10 @@ class Detector {
   float frequency() const { return last_hz_; }
   float level() const { return last_db_; }
   uint32_t beeps() const { return beeps_; }
+  // The hiss in the last quarter second, and how many seconds since one was quiet.
+  float hiss() const { return hiss_db_; }
+  uint32_t seconds_without_quiet() const { return loud_ / 4; }
+  bool had_quiet() const { return had_quiet_; }
 
  private:
   static constexpr float PI_F = 3.14159265f;
@@ -109,6 +123,36 @@ class Detector {
     double smoke_last = -1e9;
     CoRun co;
   };
+
+  void follow_hiss_(float x) {
+    // The same filter three times over, or voices and music leak in from below.
+    for (auto& s : hiss_state_) {
+      const float y = hiss_gain_ * (x - s[1]) - hiss_a1_ * s[2] - hiss_a2_ * s[3];
+      s[1] = s[0];
+      s[0] = x;
+      s[3] = s[2];
+      s[2] = y;
+      x = y;
+    }
+    hiss_sum_ += x * x;
+    if (++hiss_count_ < QUIET) return;
+    hiss_db_ = 10.0f * log10f(hiss_sum_ / QUIET + 1e-12f);
+    hiss_sum_ = 0;
+    hiss_count_ = 0;
+    if (hiss_db_ < static_db) {
+      loud_ = 0;
+      had_quiet_ = true;
+    } else if (!smoke_ && !co_) {  // a real alarm is loud, not a fault
+      loud_++;
+    }
+  }
+
+  float hiss_gain_, hiss_a1_, hiss_a2_;
+  static constexpr int QUIET = RATE / 4;  // a pause this long counts as quiet
+  float hiss_state_[3][4]{}, hiss_sum_{0}, hiss_db_{0};
+  int hiss_count_{0};
+  uint32_t loud_{0};
+  bool had_quiet_{false};
 
   void process_frame_() {
     now_ += FRAME_MS;

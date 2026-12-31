@@ -438,6 +438,30 @@ faint = co(3100, 40)
 faint[int(12 * FS) : int(14 * FS)] = 0
 cases.append(("CO, faint -60 dB, one pattern lost", "co", gain(faint, -60) + noise(40, -75)))
 
+# A microphone drowned in static, and sounds that must not be mistaken for it.
+# Levels follow a bad and a good INMP441 measured on December 31, 2026.
+LONG = 11 * 60
+wander = np.repeat(rng.uniform(-6, 6, LONG), FS)
+static = noise(LONG, -30) * 10 ** (wander / 20)
+hum = noise(LONG, -72)
+
+
+def often(x):
+    return np.tile(x, LONG * FS // len(x) + 1)[: LONG * FS]
+
+
+mics = [
+    ("bad microphone: static", True, static),
+    ("bad microphone: static while an alarm sounds", True, static + gain(smoke(secs=LONG), -40)),
+    ("quiet room", False, hum),
+    ("talking, 11 minutes", False, often(speech(60, -10)) + hum),
+    ("loud music, 11 minutes", False, often(music(60, -6)) + hum),
+    ("smoke alarm, 11 minutes", False, gain(smoke(secs=LONG), -6) + hum),
+    ("smoke alarm, 11 minutes, heavy echo", False, level(room(smoke(secs=LONG), 1.2, 2), -6) + hum),
+    ("CO alarm, 11 minutes", False, gain(co(secs=LONG), -6) + hum),
+    ("vacuum, 9 minutes", False, np.r_[noise(540, -25), hum[: 120 * FS]]),
+]
+
 with tempfile.TemporaryDirectory() as tmp:
     binary = f"{tmp}/run"
     subprocess.run(
@@ -446,6 +470,7 @@ with tempfile.TemporaryDirectory() as tmp:
     bad = 0
     with ThreadPoolExecutor(8) as pool:
         results = list(pool.map(lambda case: run(binary, case[2]), cases))
+        checked = list(pool.map(lambda m: run(binary, m[2])[2], mics))
         heard = [list(pool.map(lambda x: run(binary, x)[0], h[3])) for h in hard]
     for (name, want, _), (got, when, extra) in zip(cases, results, strict=True):
         ok = got == want
@@ -462,6 +487,12 @@ with tempfile.TemporaryDirectory() as tmp:
         print(
             f"{'ok  ' if ok else 'FAIL'} {name:46} heard in {right} of {ROOMS} rooms{gap} {wrong or ''}"
         )
-total = len(cases) + len(hard)
+    for (name, drowned, _), extra in zip(mics, checked, strict=True):
+        after = float(extra.split("static=")[1])
+        ok = (after > 0) == drowned
+        bad += not ok
+        said = f"problem after {after / 60:.0f} min" if after > 0 else "microphone OK"
+        print(f"{'ok  ' if ok else 'FAIL'} {name:46} {said}")
+total = len(cases) + len(hard) + len(mics)
 print(f"{total - bad}/{total} passed")
 sys.exit(bool(bad))

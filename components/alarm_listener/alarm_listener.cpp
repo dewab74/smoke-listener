@@ -2,6 +2,8 @@
 
 #include <driver/gpio.h>
 
+#include <algorithm>
+
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
@@ -10,6 +12,7 @@ namespace esphome::alarm_listener {
 static const char* const TAG = "alarm_listener";
 static constexpr uint32_t SILENT_MIC_MS = 15000;
 static constexpr uint32_t STEADY_MIC_MS = 3000;
+static constexpr uint32_t STATIC_MIC_S = 600;  // long enough for a shower or a vacuum
 
 void AlarmListener::setup() {
   smoke_->publish_initial_state(false);
@@ -37,6 +40,9 @@ void AlarmListener::on_audio_(std::span<const uint8_t> data) {
   detector_.feed(pcm, count);
   smoke_now_ = detector_.smoke();
   co_now_ = detector_.co();
+  hiss_ = detector_.hiss();
+  loud_seconds_ = detector_.seconds_without_quiet();
+  had_quiet_ = detector_.had_quiet();
   if (detector_.beeps() != seen_beeps_) {
     seen_beeps_ = detector_.beeps();
     hz_ = detector_.frequency();
@@ -66,13 +72,25 @@ void AlarmListener::loop() {
   // Read before taking the time, so a callback in between cannot look like the future.
   const uint32_t live = live_ms_;
   const uint32_t quiet = millis() - live;
-  const bool problem = quiet > SILENT_MIC_MS;
+  const bool drowned = loud_seconds_ > STATIC_MIC_S;
+  const bool problem = quiet > SILENT_MIC_MS || drowned;
   // After a restart, say nothing until the microphone has been checked. Reporting
   // OK first would hide a dead one, and noise at power-on is not proof of life.
-  const bool proven = now - started_ms_ > SILENT_MIC_MS && quiet < 1000;
+  const bool proven = now - started_ms_ > SILENT_MIC_MS && quiet < 1000 && had_quiet_;
   if (problem_->has_state() ? problem_->state != problem : problem || proven) {
-    if (problem) ESP_LOGE(TAG, "No live audio from the microphone; check its wiring");
+    if (drowned) {
+      ESP_LOGE(TAG, "Nothing but loud noise from the microphone for 10 minutes; check or replace it");
+    } else if (problem) {
+      ESP_LOGE(TAG, "No live audio from the microphone; check its wiring");
+    }
     problem_->publish_state(problem);
+  }
+  quietest_ = std::min(quietest_, hiss_.load());
+  if (now - logged_hiss_ms_ > 60000) {
+    logged_hiss_ms_ = now;
+    ESP_LOGD(TAG, "Quietest moment this minute: %.0f dB of hiss (static is above %.0f)", quietest_,
+             detector_.static_db);
+    quietest_ = 0;
   }
   // At most one reading every 5 s, so household sounds do not fill the history.
   const uint32_t beep = last_beep_ms_;

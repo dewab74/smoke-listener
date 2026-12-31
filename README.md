@@ -31,7 +31,8 @@ data sheet). CO timing is 100 ms on, 100 ms off, 5 s pause (UL 2034). After at
 least 4 minutes the CO pause may grow to a minute.
 
 It will not hear low-tone (520 Hz) alarms. Audio is analysed on the board; none
-is recorded or sent. "Microphone" turns to a problem if the microphone goes dead.
+is recorded or sent. "Microphone" turns to a problem if the microphone goes dead or
+sends nothing but static.
 
 ## Build one
 
@@ -240,9 +241,12 @@ The X-Sense and Kidde were also heard through a closed door. Known limits:
   now needs 4 patterns. Loud music that repeats the pattern can still be reported. The
   song was replayed once after the change and was not reported, but it reached the
   listener a little fainter, so that is not proof. No real alarm has been tested since.
-- The microphone check only looks for a live signal. One listener kept saying OK while
-  it no longer heard music playing next to it. If "Last beep level" stays empty while
-  music plays nearby, check the microphone's wires and hole.
+- "Microphone" reports a problem when there is no signal, or when 10 minutes pass
+  without a quiet moment. The second check was added after a failing microphone sent
+  loud static for six days and still said OK. It has only been tried on simulated
+  static. Ten minutes of nonstop loud noise nearby can also set it off. A blocked
+  microphone hole is still not noticed. If "Last beep level" stays empty while music
+  plays nearby, check the wires and the hole.
 - Because of that, a quick press of a far-off alarm's test button (2 CO patterns) may not
   be reported as CO. Hold the button, or test from nearer the listener.
 - Faint CO beeps in a room with a lot of echo can be missed. In simulated rooms the
