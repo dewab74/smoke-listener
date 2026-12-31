@@ -27,6 +27,10 @@ class Detector {
   // plays only two smoke patterns (then two CO ones).
   int smoke_groups = 2;  // full patterns needed before reporting
   int co_groups = 2;
+  // Faint CO needs more proof: a song playing in another room once matched two
+  // patterns, at -56 dB and below. Real alarms here were heard at -36 dB or louder.
+  float co_faint_db = -55.0f;
+  int co_faint_groups = 4;
   uint32_t smoke_hold_ms = 30000;
   uint32_t co_hold_ms = 90000;  // some alarms drop to one CO pattern a minute
 
@@ -77,9 +81,16 @@ class Detector {
     float before, settle, after;   // quiet before; time for echo to fade; quiet after, ms
     float rise_db, dip_db, share;  // beeps above the quiet, and above the gaps; how much of a beep must be loud
   };
+  // CO patterns that follow each other at the right interval.
+  struct CoRun {
+    int loud = 0;  // in a row, none of them faint
+    int all = 0;   // of any loudness; up to two may be missed between two that are heard
+    double last = -1e9;
+  };
   struct Runs {
-    int smoke = 0, co = 0;
-    double smoke_last = -1e9, co_last = -1e9;
+    int smoke = 0;
+    double smoke_last = -1e9;
+    CoRun co;
   };
 
   static float bin_hz_(int b) { return 2125.0f + 62.5f * b; }
@@ -94,8 +105,9 @@ class Detector {
     int count = 0;
     double start[MAX_BEEPS], length[MAX_BEEPS];
     double on_since = 0, last_end = 0;
-    int smoke_run = 0, co_run = 0;
-    double smoke_last = -1e9, co_last = -1e9;
+    int smoke_run = 0;
+    double smoke_last = -1e9;
+    CoRun co;
   };
 
   void process_frame_() {
@@ -228,15 +240,23 @@ class Detector {
         smoke_seen_ = now_;
       }
     } else if (matches_(t, 4, 40, 190, 150, 250)) {
-      t.co_run = (start - t.co_last > 4500 && start - t.co_last < 7000) ? t.co_run + 1 : 1;
-      t.co_last = start;
-      // Once reported, a single pattern a minute is enough to keep it on.
-      if (t.co_run >= co_groups || co_) {
-        co_ = true;
-        co_seen_ = now_;
-      }
+      co_pattern_(t.co, start, t.peak_db, 4500, 7000);
     }
     t.count = 0;
+  }
+
+  void co_pattern_(CoRun& r, double at, float db, double min_ms, double max_ms) {
+    const double since = at - r.last;
+    const bool next = since > min_ms && since < max_ms;
+    const bool missed = (since > 2 * min_ms && since < 2 * max_ms) || (since > 3 * min_ms && since < 3 * max_ms);
+    r.loud = db < co_faint_db ? 0 : next ? r.loud + 1 : 1;
+    r.all = next || missed ? r.all + 1 : 1;
+    r.last = at;
+    // Once reported, a single pattern a minute is enough to keep it on.
+    if (r.loud >= co_groups || r.all >= co_faint_groups || co_) {
+      co_ = true;
+      co_seen_ = now_;
+    }
   }
 
   // Average level of one channel between two times, given as ms before now.
@@ -291,7 +311,8 @@ class Detector {
   }
 
   // Do the last few seconds hold exactly this pattern, with quiet on both sides?
-  bool matches_(int ch, const Shape& s) const {
+  // If so, level is set to how loud the beeps are.
+  bool matches_(int ch, const Shape& s, float& level) const {
     const float start = (s.n - 1) * s.step + s.on + s.settle + s.after;
     const float quiet = quiet_(ch, s, start);
     // Echo can fill the short gaps between CO beeps, even right beside the alarm.
@@ -345,10 +366,11 @@ class Detector {
       if (i < s.n - 1 && above_(ch, end - 0.4f * (s.step - s.on), t - s.step, middle) > 1 - s.share) return false;
     }
     // Voices and thumps are as strong below the alarm band as in it.
+    level = beeps - 120.0f;  // half_db_ stores levels 120 dB up
     return (beeps - quiet) - (below - quiet_(BELOW, s, start)) > 3.0f;
   }
 
-  // Counts patterns that follow each other at the right interval.
+  // Counts smoke patterns that follow each other at the right interval.
   bool repeats_(int& run, double& last, double min_ms, double max_ms) {
     const double since = now_ - last;
     if (since < 1000) return false;  // the same pattern, still matching
@@ -360,8 +382,9 @@ class Detector {
   void match_shapes_() {
     for (int ch = 0; ch < BELOW; ch++) {
       Runs& r = runs_[ch];
+      float level = -120;
       for (float k : {0.84f, 0.9f, 0.96f, 1.02f, 1.08f}) {
-        if (!matches_(ch, {3, 500 * k, 1000 * k, 1000 * k, 350 * k, 850 * k, 7.0f, 7.0f, 0.8f})) continue;
+        if (!matches_(ch, {3, 500 * k, 1000 * k, 1000 * k, 350 * k, 850 * k, 7.0f, 7.0f, 0.8f}, level)) continue;
         if (repeats_(r.smoke, r.smoke_last, 3200, 4600) && r.smoke >= smoke_groups) {
           smoke_ = true;
           smoke_seen_ = now_;
@@ -371,11 +394,9 @@ class Detector {
       for (float k : {0.9f, 1.0f, 1.1f}) {
         // The quiet after is short because the X-Sense SC07 ends its test with one
         // more beep, 1.1 s after the last CO beep.
-        if (!matches_(ch, {4, 100 * k, 200 * k, 1500, 350, 600, 6.0f, 1.5f, 0.5f})) continue;
-        if (repeats_(r.co, r.co_last, 4800, 6700) && (r.co >= co_groups || co_)) {
-          co_ = true;
-          co_seen_ = now_;
-        }
+        if (!matches_(ch, {4, 100 * k, 200 * k, 1500, 350, 600, 6.0f, 1.5f, 0.5f}, level)) continue;
+        // Less than a second apart is the same pattern, still matching.
+        if (now_ - r.co.last >= 1000) co_pattern_(r.co, now_, level, 4800, 6700);
         break;
       }
     }

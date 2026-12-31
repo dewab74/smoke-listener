@@ -319,7 +319,8 @@ hard = [
 ]
 
 # A combination alarm's test button plays each pattern only twice. From across the
-# house it is barely louder than the background, which once hid the CO part.
+# house it is barely louder than the background, which once hid the CO part. Loud
+# enough not to count as faint: fainter than that, two CO patterns are ignored.
 for place, rt60, echo, need in (("same floor", 0.5, 0.7, 7), ("through a door", 0.7, 2, 4)):
     button = [
         np.r_[np.zeros(5 * FS), smoke(3125, 8), co(3125, 12.4), np.zeros(5 * FS)]
@@ -330,7 +331,7 @@ for place, rt60, echo, need in (("same floor", 0.5, 0.7, 7), ("through a door", 
             f"faint test button, {place}",
             "smokeco",
             need,
-            [level(room(x, rt60, echo), -55) + noise(len(x) / FS, -55)[: len(x)] for x in button],
+            [level(room(x, rt60, echo), -40) + noise(len(x) / FS, -40)[: len(x)] for x in button],
         )
     )
 
@@ -348,7 +349,7 @@ for place, rt60, echo, db, need in (
             "co",
             need,
             [
-                level(room(sc07_co, rt60, echo), -50) + noise(len(sc07_co) / FS, db)
+                level(room(sc07_co, rt60, echo), -25) + noise(len(sc07_co) / FS, db + 25)
                 for _ in range(ROOMS)
             ],
         )
@@ -388,8 +389,54 @@ for name, want, needs in (
         needs,
         strict=True,
     ):
-        far = [level(room(x, rt60, echo), -50) + noise(len(x) / FS, db) for _ in range(ROOMS)]
+        up = 25 if want == "co" else 0  # two faint CO patterns are ignored on purpose
+        far = [
+            level(room(x, rt60, echo), -50 + up) + noise(len(x) / FS, db + up) for _ in range(ROOMS)
+        ]
         hard.append((f"real {name}, {place}", want, need, far))
+
+# A song in another room: four quick notes that come round again two or three times,
+# at the CO spacing, among other notes. A song did this on 2026-12-30.
+for times in (2, 3):
+    for hz in (2475, 3000):
+        riff = np.r_[np.zeros(5 * FS), co(hz, 5.6 * times + 1), np.zeros(20 * FS)]
+        cases.append(
+            (
+                f"faint song, 4 quick {hz} Hz notes {times} times",
+                "",
+                gain(riff, -58) + noise(len(riff) / FS, -75),
+            )
+        )
+# The same thing, but loud, is what a real alarm's test button plays.
+cases.append(
+    (
+        "CO test button, 2 patterns, loud",
+        "co",
+        gain(np.r_[co(2475, 12.2), np.zeros(8 * FS)], -40) + noise(20.2, -75),
+    )
+)
+# The real recordings again, faint, but repeating for a minute as a real CO alarm does.
+for name, begin, period, needs in (
+    ("xsense-sc07", 12.77, 5.66, (8, 8, 8)),
+    ("onelink-co", 0.0, 5.97, (8, 8, 5)),
+):
+    one = clip(f"{name}.wav")[int(begin * FS) : int((begin + period) * FS)]
+    x = np.r_[np.zeros(5 * FS), np.tile(one, 10), np.zeros(2 * FS)]
+    for (place, rt60, echo, db), need in zip(
+        (
+            ("same floor", 0.5, 0.7, -80),
+            ("through a door", 0.7, 2, -80),
+            ("through a door, some noise", 0.7, 2, -65),
+        ),
+        needs,
+        strict=True,
+    ):
+        far = [level(room(x, rt60, echo), -55) + noise(len(x) / FS, db) for _ in range(ROOMS)]
+        hard.append((f"faint real {name} repeating, {place}", "co", need, far))
+# A faint alarm that keeps going must still be reported, even if one pattern is lost.
+faint = co(3100, 40)
+faint[int(12 * FS) : int(14 * FS)] = 0
+cases.append(("CO, faint -60 dB, one pattern lost", "co", gain(faint, -60) + noise(40, -75)))
 
 with tempfile.TemporaryDirectory() as tmp:
     binary = f"{tmp}/run"

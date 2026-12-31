@@ -14,7 +14,7 @@ It follows tones from about 2.1 to 4 kHz and checks the rhythm, not the brand:
 | Alarm | Pattern | Reported after | Clears after |
 | --- | --- | --- | --- |
 | Smoke | 3 half-second beeps, 1.5 s of quiet | 2 patterns, about 7 s | 30 s |
-| CO | 4 quick beeps, about 5 s of quiet | 2 patterns, about 7 s | 90 s |
+| CO | 4 quick beeps, about 5 s of quiet | 2 patterns, about 7 s; faint (below -55 dB) 4 patterns, 19 s or more | 90 s |
 
 What the makers document, and what was measured here:
 
@@ -235,6 +235,16 @@ The X-Sense and Kidde were also heard through a closed door. Known limits:
 
 - A quick press on the Kidde plays one pattern, which is not enough to be reported.
   Hold the button.
+- Music can look like a CO alarm. On December 30, 2026 "Spiderwebs" by No Doubt, playing
+  in the house, was reported as CO downstairs. Its notes were -56 to -72 dB, so faint CO
+  now needs 4 patterns. Loud music that repeats the pattern can still be reported. The
+  song was replayed once after the change and was not reported, but it reached the
+  listener a little fainter, so that is not proof. No real alarm has been tested since.
+- The microphone check only looks for a live signal. One listener kept saying OK while
+  it no longer heard music playing next to it. If "Last beep level" stays empty while
+  music plays nearby, check the microphone's wires and hole.
+- Because of that, a quick press of a far-off alarm's test button (2 CO patterns) may not
+  be reported as CO. Hold the button, or test from nearer the listener.
 - Faint CO beeps in a room with a lot of echo can be missed. In simulated rooms the
   Onelink's were missed in 2 of 8.
 - Not tested yet: the X-Sense and Kidde from downstairs, and the Kidde held down on

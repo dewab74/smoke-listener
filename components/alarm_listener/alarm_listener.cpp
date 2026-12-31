@@ -84,8 +84,9 @@ void AlarmListener::loop() {
 }
 
 void AlarmListener::dump_config() {
-  ESP_LOGCONFIG(TAG, "Alarm listener: smoke after %d patterns, CO after %d, tones above %.0f dB",
-                detector_.smoke_groups, detector_.co_groups, detector_.min_level_db);
+  ESP_LOGCONFIG(TAG, "Alarm listener: smoke after %d patterns, CO after %d (%d below %.0f dB), tones above %.0f dB",
+                detector_.smoke_groups, detector_.co_groups, detector_.co_faint_groups, detector_.co_faint_db,
+                detector_.min_level_db);
   LOG_BINARY_SENSOR("  ", "Smoke", smoke_);
   LOG_BINARY_SENSOR("  ", "CO", co_);
   LOG_BINARY_SENSOR("  ", "Microphone problem", problem_);
